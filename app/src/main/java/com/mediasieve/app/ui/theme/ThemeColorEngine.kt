@@ -125,7 +125,12 @@ object ThemeColorEngine {
         val hue = hsl[0]
         val sat = hsl[1]
         val effectiveSat = if (sat < 0.12f) 0.14f else sat.coerceIn(0.32f, 0.85f)
-        val neutralSat = if (sat < 0.12f) 0.04f else (effectiveSat * 0.22f).coerceIn(0.05f, 0.16f)
+        // Neutral photo-accurate canvas by default; gentle wallpaper-harmonized tint when custom background is active
+        val neutralSat = when {
+            !hasCustomBackground -> 0.03f
+            sat < 0.12f -> 0.04f
+            else -> (effectiveSat * 0.16f).coerceIn(0.04f, 0.12f)
+        }
 
         val secondaryHue = (hue + 30f) % 360f
         val tertiaryHue = (hue + 320f) % 360f
@@ -161,11 +166,11 @@ object ThemeColorEngine {
             val tertiary = hslToArgb(tertiaryHue, (effectiveSat * 0.78f).coerceIn(0.35f, 0.82f), 0.76f)
             val onTertiary = 0xFF1A1014L
 
-            val bg = hslToArgb(hue, neutralSat, 0.085f)
-            val surface = withAlpha(hslToArgb(hue, neutralSat, 0.135f), surfaceAlpha)
-            val surfaceVariant = withAlpha(hslToArgb(hue, (neutralSat * 1.15f).coerceAtMost(0.20f), 0.195f), surfaceVarAlpha)
-            val outline = hslToArgb(hue, neutralSat, 0.30f)
-            val outlineVariant = hslToArgb(hue, neutralSat, 0.22f)
+            val bg = hslToArgb(hue, neutralSat, 0.072f)
+            val surface = withAlpha(hslToArgb(hue, neutralSat, 0.11f), surfaceAlpha)
+            val surfaceVariant = withAlpha(hslToArgb(hue, (neutralSat * 1.15f).coerceAtMost(0.14f), 0.155f), surfaceVarAlpha)
+            val outline = hslToArgb(hue, neutralSat, 0.26f)
+            val outlineVariant = hslToArgb(hue, neutralSat, 0.19f)
             val scrimTint = hslToArgb(hue, (neutralSat * 0.9f), 0.06f)
 
             GeneratedThemeTokens(
@@ -181,11 +186,11 @@ object ThemeColorEngine {
                 tertiaryArgb = tertiary,
                 onTertiaryArgb = onTertiary,
                 backgroundArgb = bg,
-                onBackgroundArgb = 0xFFF2F5FAL,
+                onBackgroundArgb = 0xFFF3F4F6L,
                 surfaceArgb = surface,
-                onSurfaceArgb = 0xFFF2F5FAL,
+                onSurfaceArgb = 0xFFF3F4F6L,
                 surfaceVariantArgb = surfaceVariant,
-                onSurfaceVariantArgb = 0xFF9EAAC0L,
+                onSurfaceVariantArgb = 0xFF9CA3AFL,
                 outlineArgb = outline,
                 outlineVariantArgb = outlineVariant,
                 errorArgb = 0xFFFB7185L,
@@ -209,12 +214,12 @@ object ThemeColorEngine {
             val tertiary = hslToArgb(tertiaryHue, (effectiveSat * 0.72f).coerceIn(0.32f, 0.76f), 0.46f)
             val onTertiary = 0xFFFFFFFFL
 
-            val bg = hslToArgb(hue, (neutralSat * 0.85f).coerceAtMost(0.14f), 0.965f)
-            val surface = withAlpha(hslToArgb(hue, (neutralSat * 0.55f).coerceAtMost(0.10f), 0.992f), surfaceAlpha)
-            val surfaceVariant = withAlpha(hslToArgb(hue, (neutralSat * 0.95f).coerceAtMost(0.16f), 0.925f), surfaceVarAlpha)
+            val bg = hslToArgb(hue, (neutralSat * 0.75f).coerceAtMost(0.10f), 0.965f)
+            val surface = withAlpha(hslToArgb(hue, (neutralSat * 0.45f).coerceAtMost(0.08f), 0.996f), surfaceAlpha)
+            val surfaceVariant = withAlpha(hslToArgb(hue, (neutralSat * 0.85f).coerceAtMost(0.12f), 0.935f), surfaceVarAlpha)
             val outline = hslToArgb(hue, neutralSat, 0.76f)
-            val outlineVariant = hslToArgb(hue, neutralSat, 0.86f)
-            val scrimTint = hslToArgb(hue, (neutralSat * 0.7f).coerceAtMost(0.12f), 0.97f)
+            val outlineVariant = hslToArgb(hue, neutralSat, 0.87f)
+            val scrimTint = hslToArgb(hue, (neutralSat * 0.7f).coerceAtMost(0.10f), 0.97f)
 
             GeneratedThemeTokens(
                 isDark = false,
@@ -233,7 +238,7 @@ object ThemeColorEngine {
                 surfaceArgb = surface,
                 onSurfaceArgb = 0xFF111827L,
                 surfaceVariantArgb = surfaceVariant,
-                onSurfaceVariantArgb = 0xFF526075L,
+                onSurfaceVariantArgb = 0xFF4B5563L,
                 outlineArgb = outline,
                 outlineVariantArgb = outlineVariant,
                 errorArgb = 0xFFE11D48L,

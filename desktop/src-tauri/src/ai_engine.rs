@@ -352,7 +352,7 @@ impl AiRuntime {
             .build();
         let resp = agent
             .get(url)
-            .set("User-Agent", "Rayline-Desktop/1.5.0")
+            .set("User-Agent", concat!("Rayline-Desktop/", env!("CARGO_PKG_VERSION")))
             .call()
             .map_err(|e| format!("模型下载连接失败（可切换国内镜像源重试）：{}", e))?;
 

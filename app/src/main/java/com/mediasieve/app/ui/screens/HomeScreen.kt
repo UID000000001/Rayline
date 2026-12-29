@@ -78,6 +78,9 @@ import com.mediasieve.app.data.storage.DirectoryEntry
 import com.mediasieve.app.ui.components.FolderPickerDialog
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSize
+import com.mediasieve.app.ui.theme.RaylineSpace
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.SkyInfo
 import com.mediasieve.app.ui.theme.VioletSecondary
@@ -173,10 +176,10 @@ fun HomeScreen(
                             painter = painterResource(id = R.drawable.ic_rayline_logo),
                             contentDescription = "折光归序 Rayline 图标",
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .size(RaylineSize.controlSm)
+                                .clip(RaylineRadius.card)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(RaylineSpace.s3))
                         Column {
                             Text("折光归序 · Rayline", style = MaterialTheme.typography.titleLarge)
                             Text(
@@ -224,28 +227,28 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s4)
         ) {
             // Permission Onboarding Card
             if (!hasStoragePermission) {
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = colors.surface),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RaylineRadius.sheet
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(RaylineSpace.s4),
+                            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Rounded.Security,
                                     contentDescription = null,
                                     tint = AmberAccent,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(RaylineSize.iconLg)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(RaylineSpace.s2))
                                 Text(
                                     "需要「所有文件访问权限」",
                                     style = MaterialTheme.typography.titleMedium,
@@ -259,7 +262,8 @@ fun HomeScreen(
                             )
                             Button(
                                 onClick = onRequestPermission,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RaylineRadius.card
                             ) {
                                 Text("前往系统设置开启权限", fontWeight = FontWeight.SemiBold)
                             }
@@ -268,17 +272,17 @@ fun HomeScreen(
                 }
             }
 
-            // Hero Folder Selector CTA
+            // Primary Folder Selector CTA Card
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RaylineRadius.sheet
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(RaylineSpace.s4),
+                        verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                     ) {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1)) {
                             Text("选择杂乱文件夹开始整理", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "选好文件夹可直接勾选固定到首页，随时一键进入",
@@ -290,9 +294,9 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RaylineRadius.card)
                                 .background(colors.surfaceVariant)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1_5),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -311,10 +315,10 @@ fun HomeScreen(
                                 showFolderPicker = true
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RaylineRadius.card
                         ) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s2))
                             Text("浏览手机存储选择任意文件夹", fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -323,10 +327,10 @@ fun HomeScreen(
 
             // 2x2 Utility Hub Grid
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                     ) {
                         HubMiniCard(
                             title = "分类目标",
@@ -348,7 +352,7 @@ fun HomeScreen(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                     ) {
                         HubMiniCard(
                             title = "整理历史",
@@ -379,7 +383,7 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp),
+                            .padding(top = RaylineSpace.s1),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -388,9 +392,9 @@ fun HomeScreen(
                                 imageVector = Icons.Rounded.PushPin,
                                 contentDescription = null,
                                 tint = colors.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(RaylineSize.iconMd)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
                             Text(
                                 text = "已固定文件夹 (${pinnedFolders.size})",
                                 style = MaterialTheme.typography.titleMedium
@@ -401,11 +405,11 @@ fun HomeScreen(
                                 pickerPinOnlyMode = true
                                 showFolderPicker = true
                             },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text("添加固定", fontSize = 12.sp)
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                            Text("添加固定", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

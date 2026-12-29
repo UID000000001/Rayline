@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { FolderOpen, KeyRound, Lock, ShieldCheck, X } from "lucide-react";
+import { FolderOpen, KeyRound, Lock, Pin, ShieldCheck, X } from "lucide-react";
 import { api, pickFolderDialog } from "../api";
 import {
   ACCENT_PRESETS,
@@ -45,21 +45,19 @@ export const CrossFolderModal: React.FC<CrossFolderModalProps> = ({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <span>跨文件夹移动 / 复制（已选 {selectedCount} 项）</span>
-          <button className="btn btn-icon" onClick={onClose}><X size={16} /></button>
+          <span className="tabular">跨文件夹移动 / 复制（已选 {selectedCount} 项）</span>
+          <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="关闭"><X size={16} /></button>
         </div>
         <div className="modal-body">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <div className="modal-grid-2">
             <button
-              className={`btn ${!copyMode ? "btn-primary" : ""}`}
-              style={{ height: 38 }}
+              className={`btn btn-lg ${!copyMode ? "btn-active" : ""}`}
               onClick={() => setCopyMode(false)}
             >
               移动文件（剪切至目标目录）
             </button>
             <button
-              className={`btn ${copyMode ? "btn-primary" : ""}`}
-              style={{ height: 38 }}
+              className={`btn btn-lg ${copyMode ? "btn-active" : ""}`}
               onClick={() => setCopyMode(true)}
             >
               复制副本（保留原文件）
@@ -68,10 +66,9 @@ export const CrossFolderModal: React.FC<CrossFolderModalProps> = ({
 
           <div className="field-group">
             <label className="field-label">目标文件夹路径</label>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="modal-input-row">
               <input
                 className="input"
-                style={{ flex: 1 }}
                 value={destFolder}
                 onChange={(e) => setDestFolder(e.target.value)}
                 placeholder="例如：D:\Pictures\QQ图片"
@@ -85,14 +82,14 @@ export const CrossFolderModal: React.FC<CrossFolderModalProps> = ({
           {(pinnedFolders.length > 0 || recentFolders.length > 0) && (
             <div className="field-group">
               <label className="field-label">快捷目标目录（已固定 / 最近使用）</label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div className="section-actions">
                 {pinnedFolders.map((p) => (
                   <button
                     key={p.path}
                     className={`chip ${destFolder === p.path ? "active" : ""}`}
                     onClick={() => setDestFolder(p.path)}
                   >
-                    📌 {p.displayName}
+                    <Pin size={12} /> {p.displayName}
                   </button>
                 ))}
                 {recentFolders.slice(0, 5).map((r) => (
@@ -121,7 +118,7 @@ export const CrossFolderModal: React.FC<CrossFolderModalProps> = ({
             </select>
           </div>
 
-          <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          <div className="modal-note">
             将完整保留文件原始修改时间（mtime），操作完成后支持整批一键撤销。
           </div>
         </div>
@@ -214,19 +211,19 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <span>{initial ? `编辑分类「${initial.name}」` : "新建 / 绑定已有文件夹为分类目标"}</span>
-          <button className="btn btn-icon" onClick={onClose}><X size={16} /></button>
+          <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="关闭"><X size={16} /></button>
         </div>
         <div className="modal-body">
           {migrationPrompt ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>
+            <div className="page-section">
+              <div className="section-title tabular">
                 旧目标目录里已有 {migrationPrompt.count} 个媒体文件
               </div>
-              <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
+              <div className="modal-note">
                 原目录 <code>{initial?.targetPath}</code> 中已有 <strong>{migrationPrompt.count}</strong> 个图片/视频。
                 更换目标到 <code>{migrationPrompt.built.targetPath}</code> 时，是否顺便把它们一并迁移过去？（支持随时整批撤销）
               </div>
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 6 }}>
+              <div className="modal-footer" style={{ padding: 0, borderTop: "none" }}>
                 <button
                   className="btn"
                   onClick={() => {
@@ -257,10 +254,9 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
             <>
               <div className="field-group">
                 <label className="field-label">目标文件夹路径（可直接绑定电脑上原本已有的文件夹）</label>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="modal-input-row">
                   <input
                     className="input"
-                    style={{ flex: 1 }}
                     value={targetPath}
                     onChange={(e) => {
                       setTargetPath(e.target.value);
@@ -268,7 +264,7 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
                     }}
                     placeholder="点击右侧按钮选择已有文件夹，或输入路径"
                   />
-                  <button className="btn btn-primary" onClick={() => void browse()}>
+                  <button className="btn" onClick={() => void browse()}>
                     <FolderOpen size={15} /> 选择已有目录…
                   </button>
                 </div>
@@ -290,7 +286,7 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
                 />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="modal-grid-2">
                 <div className="field-group">
                   <label className="field-label">精分数字快捷键 (0–9)</label>
                   <select className="select" value={hotkey} onChange={(e) => setHotkey(e.target.value)}>
@@ -318,7 +314,7 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
 
               <div className="field-group">
                 <label className="field-label">标签配色</label>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <div className="section-actions">
                   {[...ACCENT_PRESETS, { name: "樱粉", hex: "#EC4899" }, { name: "靛蓝", hex: "#6366F1" }].map((c) => (
                     <button
                       key={c.hex}
@@ -332,7 +328,7 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
                 </div>
               </div>
 
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <label className="modal-check-row">
                 <input
                   type="checkbox"
                   checked={createNoMedia}
@@ -341,7 +337,7 @@ export const CategoryEditorModal: React.FC<CategoryEditorModalProps> = ({
                 <span>自动写入 <code>.nomedia</code> 隐藏标记（同步到移动设备时防相册扫描）</span>
               </label>
 
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <label className="modal-check-row">
                 <input
                   type="checkbox"
                   checked={isPrivate}
@@ -414,27 +410,25 @@ export const BatchImportFoldersModal: React.FC<BatchImportFoldersModalProps> = (
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card modal-card--lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <div>{title}</div>
-            <div style={{ fontSize: 12, fontWeight: 400, color: "var(--text-muted)", marginTop: 2 }}>{subtitle}</div>
+            <div className="modal-subtitle">{subtitle}</div>
           </div>
-          <button className="btn btn-icon" onClick={onClose}><X size={16} /></button>
+          <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="关闭"><X size={16} /></button>
         </div>
         <div className="modal-body">
           {candidates.length === 0 ? (
-            <div style={{ padding: "24px 0", textAlign: "center", color: "var(--text-muted)" }}>
-              未找到可导入的文件夹
-            </div>
+            <div className="drop-hint">未找到可导入的文件夹</div>
           ) : (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 12.5, color: "var(--accent)", fontWeight: 600 }}>
-                  已勾选 {selected.size} / {selectable.length} 个可导入目录（自动沿用文件夹原名并分配空闲快捷键）
+              <div className="section-header">
+                <span className="batch-count">
+                  已勾选 {selected.size} / {selectable.length} 个可导入目录（自动沿用原名并分配空闲快捷键）
                 </span>
                 <button
-                  className="btn"
+                  className="btn btn-sm"
                   disabled={selectable.length === 0}
                   onClick={() =>
                     setSelected(selected.size === selectable.length ? new Set() : new Set(selectable))
@@ -443,24 +437,14 @@ export const BatchImportFoldersModal: React.FC<BatchImportFoldersModalProps> = (
                   {selected.size === selectable.length ? "全不选" : "全选"}
                 </button>
               </div>
-              <div style={{ maxHeight: 340, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+              <div className="modal-list-scroll">
                 {candidates.map((item) => {
                   const isBound = boundPaths.has(normalizePathClient(item.path));
                   const checked = isBound || selected.has(item.path);
                   return (
                     <label
                       key={item.path}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "9px 12px",
-                        borderRadius: 10,
-                        background: isBound ? "var(--surface-2)" : checked ? "var(--accent-soft)" : "var(--surface-2)",
-                        border: "1px solid var(--border)",
-                        opacity: isBound ? 0.6 : 1,
-                        cursor: isBound ? "default" : "pointer",
-                      }}
+                      className={`import-item ${isBound ? "import-item--bound" : checked ? "import-item--checked" : ""}`}
                     >
                       <input
                         type="checkbox"
@@ -468,13 +452,13 @@ export const BatchImportFoldersModal: React.FC<BatchImportFoldersModalProps> = (
                         disabled={isBound}
                         onChange={() => !isBound && toggle(item.path)}
                       />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>
+                      <div className="list-row-body">
+                        <div className="list-row-title">
                           <span>{item.name}</span>
-                          {isBound && <span className="nav-badge">已绑定</span>}
-                          {item.hasNoMedia && <span className="nav-badge">.nomedia</span>}
+                          {isBound && <span className="status-tag status-tag--muted">已绑定</span>}
+                          {item.hasNoMedia && <span className="meta-chip">.nomedia</span>}
                         </div>
-                        <div style={{ fontSize: 11.5, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <div className="folder-tile-path tabular">
                           {item.path} · {item.mediaCount} 个媒体{item.childDirCount > 0 ? ` · ${item.childDirCount} 个子目录` : ""}
                         </div>
                       </div>
@@ -521,16 +505,16 @@ export const RebindMigrationModal: React.FC<RebindMigrationModalProps> = ({
   onClose,
 }) => (
   <div className="modal-backdrop" onClick={onClose}>
-    <div className="modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-card modal-card--sm" onClick={(e) => e.stopPropagation()}>
       <div className="modal-header">
-        <span>旧目标目录已有 {fileCount} 个文件</span>
-        <button className="btn btn-icon" onClick={onClose}><X size={16} /></button>
+        <span className="tabular">旧目标目录已有 {fileCount} 个文件</span>
+        <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="关闭"><X size={16} /></button>
       </div>
-      <div className="modal-body" style={{ fontSize: 13, lineHeight: 1.65 }}>
-        <div>
+      <div className="modal-body">
+        <div className="modal-note" style={{ color: "var(--text)" }}>
           分类「<strong>{categoryName}</strong>」的原目录 <code>{oldPath}</code> 中已有 <strong>{fileCount}</strong> 个媒体文件。
         </div>
-        <div style={{ color: "var(--text-muted)" }}>
+        <div className="modal-note">
           更换到新目录 <code>{newPath}</code> 时，是否顺便把这 {fileCount} 个文件一并迁移过去？（支持随时在操作历史中整批撤销）
         </div>
       </div>
@@ -598,47 +582,44 @@ export const PinLockOverlay: React.FC<PinLockOverlayProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" style={{ zIndex: 120, background: "rgba(9, 13, 24, 0.94)" }}>
-      <div className="modal-card" style={{ maxWidth: 420 }}>
+    <div className="modal-backdrop modal-backdrop--lock">
+      <div className="modal-card modal-card--sm">
         <div className="modal-header">
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="section-title">
             <Lock size={16} /> 折光归序隐私保护已锁定
           </span>
         </div>
         <div className="modal-body">
           {mode === "PIN" ? (
             <>
-              <div style={{ textAlign: "center", padding: "6px 0" }}>
-                <div style={{ display: "inline-block", marginBottom: 10 }}>
-                  <RaylineLogo size={54} radius={14} />
-                </div>
-                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>请输入 4 位数字隐私密码解锁</div>
+              <div className="pin-hero">
+                <RaylineLogo size={52} radius={12} />
+                <div className="modal-note">请输入 4 位数字隐私密码解锁</div>
               </div>
               <input
-                className="input"
+                className="input pin-input"
                 type="password"
                 maxLength={4}
                 autoFocus
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
                 onKeyDown={(e) => e.key === "Enter" && void submitPin()}
-                style={{ textAlign: "center", fontSize: 22, letterSpacing: 12, height: 46 }}
                 placeholder="••••"
               />
-              {err && <div style={{ color: "var(--danger)", fontSize: 12, textAlign: "center" }}>{err}</div>}
-              <button className="btn btn-primary" style={{ height: 40 }} onClick={() => void submitPin()}>
+              {err && <div className="modal-error">{err}</div>}
+              <button className="btn btn-lg btn-primary" onClick={() => void submitPin()}>
                 解锁进入
               </button>
               {(settings.hasSecurityQuestion || settings.hasRecoveryCode) && (
-                <div style={{ display: "flex", justifyContent: "center", gap: 10, paddingTop: 4 }}>
+                <div className="section-actions" style={{ justifyContent: "center" }}>
                   {settings.hasSecurityQuestion && (
-                    <button className="btn" onClick={() => { setErr(""); setMode("QUESTION"); }}>
-                      <KeyRound size={14} /> 密保找回
+                    <button className="btn btn-sm" onClick={() => { setErr(""); setMode("QUESTION"); }}>
+                      <KeyRound size={13} /> 密保找回
                     </button>
                   )}
                   {settings.hasRecoveryCode && (
-                    <button className="btn" onClick={() => { setErr(""); setMode("CODE"); }}>
-                      <ShieldCheck size={14} /> 12位恢复码找回
+                    <button className="btn btn-sm" onClick={() => { setErr(""); setMode("CODE"); }}>
+                      <ShieldCheck size={13} /> 12位恢复码找回
                     </button>
                   )}
                 </div>
@@ -646,7 +627,7 @@ export const PinLockOverlay: React.FC<PinLockOverlayProps> = ({
             </>
           ) : (
             <>
-              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+              <div className="modal-note">
                 验证成功后可直接重置为新的 4 位密码，本地配置与分类数据完整保留。
               </div>
               {mode === "QUESTION" ? (
@@ -681,12 +662,12 @@ export const PinLockOverlay: React.FC<PinLockOverlayProps> = ({
                   placeholder="新 4 位密码"
                 />
               </div>
-              {err && <div style={{ color: "var(--danger)", fontSize: 12 }}>{err}</div>}
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" style={{ flex: 1 }} onClick={() => { setErr(""); setMode("PIN"); }}>
+              {err && <div className="modal-error">{err}</div>}
+              <div className="modal-grid-2">
+                <button className="btn" onClick={() => { setErr(""); setMode("PIN"); }}>
                   返回输入密码
                 </button>
-                <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => void submitRecovery()}>
+                <button className="btn btn-primary" onClick={() => void submitRecovery()}>
                   验证并重置密码
                 </button>
               </div>
@@ -705,15 +686,15 @@ interface LegalConsentModalProps {
 export const LegalConsentModal: React.FC<LegalConsentModalProps> = ({ onAccept }) => {
   const [tab, setTab] = useState<"summary" | "agreement" | "privacy" | "disclaimer">("summary");
   return (
-    <div className="modal-backdrop" style={{ zIndex: 130 }}>
-      <div className="modal-card" style={{ maxWidth: 620 }}>
+    <div className="modal-backdrop modal-backdrop--consent">
+      <div className="modal-card modal-card--lg">
         <div className="modal-header">
-          <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <RaylineLogo size={26} radius={7} /> 欢迎使用 折光归序 · Rayline 电脑版
+          <span className="section-title">
+            <RaylineLogo size={24} radius={6} /> 欢迎使用 折光归序 · Rayline 电脑版
           </span>
         </div>
         <div className="modal-body">
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <div className="section-actions">
             {[
               ["summary", "核心提示"],
               ["agreement", "用户协议"],
@@ -729,22 +710,7 @@ export const LegalConsentModal: React.FC<LegalConsentModalProps> = ({ onAccept }
               </button>
             ))}
           </div>
-          <pre
-            style={{
-              whiteSpace: "pre-wrap",
-              fontFamily: "inherit",
-              fontSize: 13,
-              lineHeight: 1.65,
-              color: "var(--text)",
-              background: "var(--surface-2)",
-              padding: 14,
-              borderRadius: 10,
-              maxHeight: 340,
-              overflowY: "auto",
-            }}
-          >
-            {LEGAL_TEXTS[tab]}
-          </pre>
+          <pre className="legal-pre">{LEGAL_TEXTS[tab]}</pre>
         </div>
         <div className="modal-footer">
           <button

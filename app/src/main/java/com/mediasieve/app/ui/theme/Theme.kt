@@ -64,19 +64,20 @@ val LocalAppVisualContext = staticCompositionLocalOf { AppVisualContext() }
 
 private val MediaSieveTypography = Typography(
     headlineSmall = TextStyle(
-        fontSize = 22.sp,
+        fontSize = 20.sp,
         lineHeight = 28.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.25).sp
     ),
     titleLarge = TextStyle(
-        fontSize = 19.sp,
+        fontSize = 18.sp,
         lineHeight = 24.sp,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.15).sp
     ),
     titleMedium = TextStyle(
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
         fontWeight = FontWeight.SemiBold
     ),
     bodyMedium = TextStyle(
@@ -96,7 +97,7 @@ private val MediaSieveTypography = Typography(
     ),
     labelSmall = TextStyle(
         fontSize = 11.sp,
-        lineHeight = 14.sp,
+        lineHeight = 16.sp,
         fontWeight = FontWeight.Medium
     )
 )

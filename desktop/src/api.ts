@@ -115,15 +115,15 @@ const PREVIEW_ITEMS: MediaItem[] = [
 const DEMO_MODELS: AiModelInfo[] = [
   { id: "yunet_face", name: "YuNet 离线人脸检测模型", description: "MIT 开源超轻量人脸检测网络（228 KB），辅助精准区分实拍人像与非人像图。", category: "BUILTIN", filename: "face_detection_yunet_2023mar.onnx", sizeMb: 0.23, builtin: true, installed: true, activePath: "models/face_detection_yunet_2023mar.onnx" },
   { id: "mobilenet_v2", name: "MobileNetV2 1000 类图像语义标签", description: "Apache-2.0 通用图像识别网络（13.5 MB），离线识别风景壁纸、动植物、服饰、动漫书籍等语义标签。", category: "BUILTIN", filename: "mobilenetv2-12.onnx", sizeMb: 13.5, builtin: true, installed: true, activePath: "models/mobilenetv2-12.onnx" },
-  { id: "anime_real_cls", name: "二次元插画 / 实拍高精度辨别模型（扩展包）", description: "专精二次元动漫插画与真人实拍区分的 MobileNetV3 神经网络（16 MB）。", category: "EXTENSION", filename: "anime_real_mv3.onnx", sizeMb: 16.0, builtin: false, installed: false },
-  { id: "anime_rating_cls", name: "疑似敏感度分级辅助模型（扩展包）", description: "本地离线识别常规 / 擦边 / 疑似敏感内容（safe / r15 / r18，16 MB）。", category: "EXTENSION", filename: "anime_rating_mv3.onnx", sizeMb: 16.0, builtin: false, installed: false },
+  { id: "anime_real_cls", name: "二次元插画 / 实拍高精度辨别模型（扩展包）", description: "专精二次元动漫插画与真人实拍区分的 MobileNetV3 神经网络（16 MB）。", category: "EXTENSION", filename: "anime_real_mv3.onnx", sizeMb: 16.0, builtin: false, installed: false, downloadUrlHf: "https://huggingface.co/deepghs/anime_real_cls/resolve/main/mobilenetv3_v1.4_dist/model.onnx" },
+  { id: "anime_rating_cls", name: "疑似敏感度分级辅助模型（扩展包）", description: "本地离线识别常规 / 擦边 / 疑似敏感内容（safe / r15 / r18，16 MB）。", category: "EXTENSION", filename: "anime_rating_mv3.onnx", sizeMb: 16.0, builtin: false, installed: false, downloadUrlHf: "https://huggingface.co/deepghs/anime_rating/resolve/main/mobilenetv3_v1_pruned_ls0.1/model.onnx" },
 ];
 
 export const api = {
   async bootstrap(): Promise<AppBootstrap> {
     if (!isTauriRuntime()) {
       return {
-        version: "1.5.0",
+        version: "1.5.1",
         mediaBaseUrl: "",
         mediaToken: "",
         settings: {
@@ -448,7 +448,7 @@ export const api = {
 
   async checkForUpdates(): Promise<UpdateCheckResult> {
     if (!isTauriRuntime()) {
-      return { status: "UP_TO_DATE", currentVersion: "1.5.0", latestTag: "v1.5.0" };
+      return { status: "UP_TO_DATE", currentVersion: "1.5.1", latestTag: "v1.5.1" };
     }
     return invoke<UpdateCheckResult>("check_for_updates");
   },

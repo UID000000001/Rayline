@@ -272,8 +272,8 @@ export const TriageView: React.FC<TriageViewProps> = ({
 
   if (!current) {
     return (
-      <div className="triage-overlay" style={{ alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <div style={{ fontSize: 22, fontWeight: 700 }}>当前筛选列表已全部整理完成！</div>
+      <div className="triage-overlay triage-empty">
+        <div className="triage-empty-title">当前筛选列表已全部整理完成！</div>
         <button className="btn btn-primary" onClick={onClose}>
           <ArrowLeft size={16} /> 返回文件网格
         </button>
@@ -289,77 +289,53 @@ export const TriageView: React.FC<TriageViewProps> = ({
     <div className="triage-overlay">
       {/* Top HUD */}
       <div className="triage-topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <button className="btn" onClick={onClose} title="返回网格 (Esc)">
-            <ArrowLeft size={15} /> 返回
+        <div className="triage-meta-group">
+          <button className="btn btn-sm" onClick={onClose} title="返回网格 (Esc)">
+            <ArrowLeft size={14} /> 返回
           </button>
-          <span
-            style={{
-              padding: "3px 10px",
-              borderRadius: 999,
-              background: "rgba(255,255,255,0.1)",
-              fontWeight: 700,
-              fontSize: 12,
-            }}
-          >
+          <span className="triage-counter">
             {safeIndex + 1} / {items.length}
           </span>
-          <span
-            style={{
-              padding: "3px 9px",
-              borderRadius: 6,
-              background: bucketInfo.color,
-              color: "#fff",
-              fontSize: 11.5,
-              fontWeight: 700,
-            }}
-          >
+          <span className="triage-bucket-badge">
+            <span className="bucket-dot" style={{ background: bucketInfo.color }} />
             {bucketInfo.label}
           </span>
-          <span
-            style={{
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              maxWidth: 360,
-            }}
-          >
+          <span className="triage-filename" title={current.name}>
             {current.name}
           </span>
-          <span style={{ color: "#94a3b8", fontSize: 12 }}>
+          <span className="triage-specs">
             {current.width > 0 ? `${current.width}×${current.height} · ` : ""}
             {formatBytes(current.sizeBytes)}
             {current.durationMs > 0 ? ` · ${formatDuration(current.durationMs)}` : ""}
           </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="triage-actions-group">
           <button
-            className={`btn ${fourWayMode ? "btn-active" : ""}`}
+            className={`btn btn-sm ${fourWayMode ? "btn-active" : ""}`}
             onClick={onToggleFourWay}
             title="开启后，方向键 / WASD 直接四向分类"
           >
-            <Compass size={15} /> 四向键分类：{fourWayMode ? "开" : "关"}
+            <Compass size={14} /> 四向键：{fourWayMode ? "开" : "关"}
           </button>
           <button
-            className={`btn ${discreetMode ? "btn-danger" : ""}`}
+            className={`btn btn-sm ${discreetMode ? "btn-danger" : ""}`}
             onClick={onToggleDiscreet}
             title="一键防社死模糊 (快捷键 B，按住空格或鼠标临时预览)"
           >
-            {discreetMode ? <EyeOff size={15} /> : <Eye size={15} />}
+            {discreetMode ? <EyeOff size={14} /> : <Eye size={14} />}
             {discreetMode ? "模糊中 (按住预览)" : "防社死 (B)"}
           </button>
-          <button className="btn" onClick={() => onOpenCrossFolder([current.path])} title="跨文件夹移动/复制 (M)">
-            <FolderInput size={15} /> 跨目录 (M)
+          <button className="btn btn-sm" onClick={() => onOpenCrossFolder([current.path])} title="跨文件夹移动/复制 (M)">
+            <FolderInput size={14} /> 跨目录 (M)
           </button>
-          <button className="btn" onClick={() => onRevealFile(current.path)} title="在资源管理器中定位">
-            <FolderOpen size={15} />
+          <button className="btn btn-sm btn-icon" onClick={() => onRevealFile(current.path)} title="在资源管理器中定位" aria-label="在资源管理器中定位">
+            <FolderOpen size={14} />
           </button>
-          <button className="btn" onClick={onUndoLast} title="撤销上一步 (Ctrl+Z)">
-            <RotateCcw size={15} /> 撤销
+          <button className="btn btn-sm" onClick={onUndoLast} title="撤销上一步 (Ctrl+Z)">
+            <RotateCcw size={14} /> 撤销
           </button>
-          <button className="btn btn-icon" onClick={onClose} title="关闭 (Esc)">
+          <button className="btn btn-sm btn-icon btn-ghost" onClick={onClose} title="关闭 (Esc)" aria-label="关闭">
             <X size={16} />
           </button>
         </div>
@@ -367,18 +343,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
 
       {/* Optional Fused Visual & Local AI Readout Strip */}
       {(current.visual.analyzed || current.visual.aiAnalyzed) && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            flexWrap: "wrap",
-            padding: "6px 16px",
-            background: "rgba(15, 23, 42, 0.78)",
-            borderBottom: "1px solid rgba(148,163,184,0.16)",
-            fontSize: 12,
-          }}
-        >
+        <div className="triage-ai-strip">
           {current.visual.vlmSuggestedCategory && (() => {
             const matchedCat = categories.find(
               (c) =>
@@ -387,38 +352,28 @@ export const TriageView: React.FC<TriageViewProps> = ({
             );
             return matchedCat ? (
               <button
-                className="btn btn-primary"
-                style={{ height: 24, padding: "0 10px", fontSize: 11.5 }}
+                className="btn btn-sm btn-primary"
                 onClick={() => void onCategorize(current.path, matchedCat.id)}
                 title="一键按 AI 建议归入该分类"
               >
-                ✦ AI 建议：{displayName(matchedCat)}（点击归类）
+                AI 建议：{displayName(matchedCat)}（点击归类）
               </button>
             ) : (
-              <span
-                style={{
-                  padding: "2px 9px",
-                  borderRadius: 999,
-                  background: "rgba(139,92,246,0.24)",
-                  border: "1px solid rgba(139,92,246,0.5)",
-                  color: "#ddd6fe",
-                  fontWeight: 600,
-                }}
-              >
-                ✦ AI 建议：{current.visual.vlmSuggestedCategory}
+              <span className="status-tag status-tag--muted">
+                AI 建议：{current.visual.vlmSuggestedCategory}
               </span>
             );
           })()}
 
           {Boolean(current.visual.faceCount && current.visual.faceCount > 0) && (
-            <span style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(16,185,129,0.22)", color: "#6ee7b7", fontWeight: 600 }}>
+            <span className="status-tag status-tag--success">
               人脸 ×{current.visual.faceCount}
             </span>
           )}
 
           {Boolean(current.visual.ocrCharCount && current.visual.ocrCharCount > 0) && (
             <span
-              style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(59,130,246,0.22)", color: "#93c5fd", fontWeight: 600 }}
+              className="triage-tag"
               title={current.visual.ocrSnippet || undefined}
             >
               OCR {current.visual.ocrCharCount} 字
@@ -426,33 +381,25 @@ export const TriageView: React.FC<TriageViewProps> = ({
           )}
 
           {current.visual.hasSensitiveHint && (
-            <span style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(244,63,94,0.24)", color: "#fda4af", fontWeight: 700 }}>
+            <span className="status-tag status-tag--warning">
               疑似敏感提示
             </span>
           )}
 
           {current.visual.tags.slice(0, 4).map((tag) => (
-            <span
-              key={tag}
-              style={{
-                padding: "2px 8px",
-                borderRadius: 999,
-                background: "rgba(255,255,255,0.08)",
-                color: "#cbd5e1",
-              }}
-            >
+            <span key={tag} className="triage-tag">
               {tag}
             </span>
           ))}
 
           {current.visual.vlmSummary && (
-            <span style={{ color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 320 }}>
+            <span className="list-row-sub" style={{ maxWidth: 320 }}>
               摘要：{current.visual.vlmSummary}
             </span>
           )}
 
           {current.visual.enginesUsed && current.visual.enginesUsed.length > 0 && (
-            <span style={{ marginLeft: "auto", color: "#64748b", fontSize: 11 }}>
+            <span style={{ marginLeft: "auto", color: "var(--text-subtle)", fontSize: "var(--text-2xs)" }}>
               引擎：{current.visual.enginesUsed.join(" + ")}
             </span>
           )}
@@ -474,27 +421,27 @@ export const TriageView: React.FC<TriageViewProps> = ({
       >
         {/* Previous / Next floating buttons */}
         <button
-          className="btn btn-icon"
-          style={{ position: "absolute", left: 16, zIndex: 10, width: 42, height: 42, borderRadius: "50%" }}
+          className="btn btn-icon triage-nav-btn triage-nav-btn--prev"
           disabled={safeIndex <= 0}
           onClick={(e) => {
             e.stopPropagation();
             setIndex((i) => Math.max(0, i - 1));
           }}
           title="上一张 (←)"
+          aria-label="上一张"
         >
           <ChevronLeft size={20} />
         </button>
 
         <button
-          className="btn btn-icon"
-          style={{ position: "absolute", right: 16, zIndex: 10, width: 42, height: 42, borderRadius: "50%" }}
+          className="btn btn-icon triage-nav-btn triage-nav-btn--next"
           disabled={safeIndex >= items.length - 1}
           onClick={(e) => {
             e.stopPropagation();
             setIndex((i) => Math.min(items.length - 1, i + 1));
           }}
           title="下一张 (→)"
+          aria-label="下一张"
         >
           <ChevronRight size={20} />
         </button>
@@ -502,24 +449,28 @@ export const TriageView: React.FC<TriageViewProps> = ({
         {/* Four-way direction hints when active */}
         {fourWayMode && (
           <>
-            <div style={{ position: "absolute", top: 14, padding: "4px 14px", borderRadius: 999, background: "rgba(14,165,233,0.22)", border: "1px solid #38bdf8", fontSize: 12, fontWeight: 700, pointerEvents: "none", zIndex: 8 }}>
-              ↑ / W · {catForDirection("UP") ? displayName(catForDirection("UP")!) : "未绑定"}
+            <div className="triage-dir-hint triage-dir-hint--up">
+              <kbd className="kbd-badge">↑ W</kbd>
+              <span>{catForDirection("UP") ? displayName(catForDirection("UP")!) : "未绑定"}</span>
             </div>
-            <div style={{ position: "absolute", left: 72, padding: "4px 12px", borderRadius: 999, background: "rgba(244,63,94,0.2)", border: "1px solid #fb7185", fontSize: 12, fontWeight: 700, pointerEvents: "none", zIndex: 8 }}>
-              ← / A · {catForDirection("LEFT") ? displayName(catForDirection("LEFT")!) : "未绑定"}
+            <div className="triage-dir-hint triage-dir-hint--left">
+              <kbd className="kbd-badge">← A</kbd>
+              <span>{catForDirection("LEFT") ? displayName(catForDirection("LEFT")!) : "未绑定"}</span>
             </div>
-            <div style={{ position: "absolute", right: 72, padding: "4px 12px", borderRadius: 999, background: "rgba(236,72,153,0.2)", border: "1px solid #f472b6", fontSize: 12, fontWeight: 700, pointerEvents: "none", zIndex: 8 }}>
-              → / D · {catForDirection("RIGHT") ? displayName(catForDirection("RIGHT")!) : "未绑定"}
+            <div className="triage-dir-hint triage-dir-hint--right">
+              <kbd className="kbd-badge">→ D</kbd>
+              <span>{catForDirection("RIGHT") ? displayName(catForDirection("RIGHT")!) : "未绑定"}</span>
             </div>
-            <div style={{ position: "absolute", bottom: 14, padding: "4px 14px", borderRadius: 999, background: "rgba(244,63,94,0.22)", border: "1px solid #f43f5e", fontSize: 12, fontWeight: 700, pointerEvents: "none", zIndex: 8 }}>
-              ↓ / S · {catForDirection("DOWN") ? displayName(catForDirection("DOWN")!) : "移入回收站"}
+            <div className="triage-dir-hint triage-dir-hint--down">
+              <kbd className="kbd-badge">↓ S</kbd>
+              <span>{catForDirection("DOWN") ? displayName(catForDirection("DOWN")!) : "移入回收站"}</span>
             </div>
           </>
         )}
 
         {/* Media Display Container (pan is outside scale -> 1:1 follow!) */}
         {current.mediaType === "VIDEO" ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, maxWidth: "86%", maxHeight: "88%" }}>
+          <div className="triage-video-wrap">
             <video
               ref={videoRef}
               key={current.path}
@@ -528,25 +479,18 @@ export const TriageView: React.FC<TriageViewProps> = ({
               autoPlay
               loop
               muted={muted}
-              className={shouldBlur ? "discreet-blur" : ""}
-              style={{
-                maxWidth: "100%",
-                maxHeight: "66vh",
-                borderRadius: 12,
-                background: "#000",
-                transition: "filter 160ms ease",
-              }}
+              className={`triage-video ${shouldBlur ? "discreet-blur" : ""}`}
             />
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button className="btn" onClick={() => seekVideo(-10)}>-10s</button>
-              <button className="btn" onClick={() => seekVideo(10)}>+10s</button>
-              <button className="btn" onClick={() => seekVideo(30)}>+30s</button>
-              <button className="btn" onClick={() => setMuted((m) => !m)}>
-                {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+            <div className="triage-video-controls">
+              <button className="btn btn-sm" onClick={() => seekVideo(-10)}>-10s</button>
+              <button className="btn btn-sm" onClick={() => seekVideo(10)}>+10s</button>
+              <button className="btn btn-sm" onClick={() => seekVideo(30)}>+30s</button>
+              <button className="btn btn-sm" onClick={() => setMuted((m) => !m)}>
+                {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                 {muted ? "静音" : "有声"}
               </button>
               <button
-                className="btn"
+                className="btn btn-sm tabular"
                 onClick={() => setPlaybackRate((r) => (r === 1 ? 1.5 : r === 1.5 ? 2 : 1))}
               >
                 {playbackRate}x 倍速
@@ -555,27 +499,17 @@ export const TriageView: React.FC<TriageViewProps> = ({
           </div>
         ) : (
           <div
-            style={{
-              width: "84vw",
-              height: "74vh",
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+            className="triage-stage-img-wrap"
+            style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }}
           >
             <img
               src={mediaUrl}
               alt={current.name}
               draggable={false}
-              className={shouldBlur ? "discreet-blur" : ""}
+              className={`triage-stage-img ${shouldBlur ? "discreet-blur" : ""}`}
               style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                borderRadius: 8,
                 transform: `scale(${scale})`,
-                transition: dragging ? "none" : "transform 110ms ease-out, filter 160ms ease",
+                transition: dragging ? "none" : "transform 110ms var(--ease-out), filter var(--duration-normal) var(--ease-out)",
               }}
             />
           </div>
@@ -584,14 +518,13 @@ export const TriageView: React.FC<TriageViewProps> = ({
         {/* Zoom readout badge */}
         {scale > 1.02 && current.mediaType !== "VIDEO" && (
           <button
-            className="btn"
-            style={{ position: "absolute", bottom: 14, right: 18, zIndex: 12 }}
+            className="btn btn-sm triage-zoom-badge tabular"
             onClick={() => {
               setScale(1);
               setPan({ x: 0, y: 0 });
             }}
           >
-            <Maximize2 size={14} /> {Math.round(scale * 100)}% · 双击还原
+            <Maximize2 size={13} /> {Math.round(scale * 100)}% · 双击还原
           </button>
         )}
       </div>
@@ -606,31 +539,22 @@ export const TriageView: React.FC<TriageViewProps> = ({
               onClick={() => void onCategorize(current.path, cat.id)}
               title={`移至 ${cat.targetPath}${cat.hotkey ? ` (快捷键 ${cat.hotkey})` : ""}`}
             >
-              <span
-                style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: "50%",
-                  background: cat.colorHex,
-                  display: "inline-block",
-                }}
-              />
+              <span className="cat-swatch" style={{ background: cat.colorHex }} />
               <span>{displayName(cat)}</span>
-              {cat.hotkey && <span className="kbd-badge">{cat.hotkey}</span>}
+              {cat.hotkey && <kbd className="kbd-badge">{cat.hotkey}</kbd>}
             </button>
           ))}
           <button
-            className="cat-slot-btn"
-            style={{ background: "rgba(244,63,94,0.22)", borderColor: "rgba(244,63,94,0.45)", color: "#fda4af" }}
+            className="cat-slot-btn cat-slot-btn--danger"
             onClick={() => void onTrash(current.path)}
             title="移入待删除回收站 (Delete)"
           >
             <Trash2 size={14} />
             <span>回收站</span>
-            <span className="kbd-badge">Del</span>
+            <kbd className="kbd-badge">Del</kbd>
           </button>
         </div>
-        <div style={{ textAlign: "center", fontSize: 11.5, color: "#64748b" }}>
+        <div className="triage-hint-bar">
           快捷键：数字键 1–9/0 一键分类 · ←/→ 切图（或开启四向键分类）· 滚轮缩放 · Del 回收站 · M 跨目录 · B 防社死 · Ctrl+Z 撤销
         </div>
       </div>

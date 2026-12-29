@@ -1,0 +1,164 @@
+/* ==========================================================================
+ * 折光归序 · Rayline Unified Design Tokens (Fluent 2 + M3 + Carbon 4px/8px)
+ * Single source of truth for colors, surfaces, typography, spacing, radii,
+ * component sizes, elevation, z-index, and motion.
+ * NEVER introduce ad-hoc magic pixel values outside these tokens.
+ * ========================================================================== */
+
+:root {
+  /* --- Spacing Ramp (4px base, 8px primary rhythm; 6px optical only) --- */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* --- Typography Scale --- */
+  --font-sans: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  /* --- Radius Scale --- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* --- Component Dimensions --- */
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 40px;
+  --touch-min: 44px;
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+  --content-max: 1040px;
+
+  /* --- Z-Index Scale --- */
+  --z-wallpaper: 0;
+  --z-scrim: 1;
+  --z-shell: 2;
+  --z-sticky: 20;
+  --z-batch: 30;
+  --z-drawer-backdrop: 38;
+  --z-drawer: 40;
+  --z-triage: 50;
+  --z-modal: 80;
+  --z-toast: 95;
+
+  /* --- Motion Tokens (Emil Kowalski discipline: ease-out, never transition: all) --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+
+  /* --- Neutral Graphite Dark Theme (Color-accurate for photos & artwork) --- */
+  --bg-canvas: #111214;
+  --bg-surface: #181a1f;
+  --bg-subtle: #1f2229;
+  --bg-hover: #272b34;
+  --bg-elevated: #22252d;
+  --bg-control: #14161b;
+
+  /* Backward-compatible semantic aliases used by dynamic wallpaper theming */
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-subtle);
+  --surface-hover: var(--bg-hover);
+
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-hairline: rgba(255, 255, 255, 0.06);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --highlight-primary: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --thumb-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+
+  --text: #f3f4f6;
+  --text-muted: #9ca3af;
+  --text-subtle: #6b7280;
+
+  --accent: #0ea5e9;
+  --accent-soft: rgba(14, 165, 233, 0.14);
+  --accent-border: rgba(14, 165, 233, 0.36);
+  --accent-fg: #ffffff;
+
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --danger-border: rgba(244, 63, 94, 0.34);
+
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(16, 185, 129, 0.32);
+
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.34);
+
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5);
+  --shadow: var(--shadow-md);
+  --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* --- Crisp Neutral Light Theme --- */
+[data-theme="light"] {
+  --bg-canvas: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eff1f5;
+  --bg-hover: #e5e8ef;
+  --bg-elevated: #ffffff;
+  --bg-control: #f9fafb;
+
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.17);
+  --border-hairline: rgba(15, 23, 42, 0.06);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --highlight-primary: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --thumb-ring: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-subtle: #6b7280;
+
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.1);
+  --danger-border: rgba(225, 29, 72, 0.28);
+
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.11);
+  --success-border: rgba(5, 150, 105, 0.28);
+
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.11);
+  --warning-border: rgba(217, 119, 6, 0.3);
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.15);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

@@ -74,6 +74,9 @@ import com.mediasieve.app.ui.components.FolderPickerDialog
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.CategoryIcons
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSize
+import com.mediasieve.app.ui.theme.RaylineSpace
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.VioletSecondary
 import kotlinx.coroutines.launch
@@ -375,20 +378,20 @@ fun CategoriesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
         ) {
             // Quick Import & Existing-Folder Management Panel
             item(key = "existing_folder_hub") {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RaylineRadius.sheet
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(RaylineSpace.s4),
+                        verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                     ) {
                         Text(
                             text = "快速绑定原本已有的文件夹",
@@ -397,7 +400,7 @@ fun CategoriesScreen(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
                             FilledTonalButton(
                                 onClick = {
@@ -406,20 +409,22 @@ fun CategoriesScreen(
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                shape = RaylineRadius.card,
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2)
                             ) {
-                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text("导入已有相册", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                                Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
+                                Text("导入已有相册", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                             FilledTonalButton(
                                 onClick = { showPickParentForSubfolders = true },
                                 modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                shape = RaylineRadius.card,
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2)
                             ) {
-                                Icon(Icons.Rounded.FolderCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text("批量导入子目录", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Icon(Icons.Rounded.FolderCopy, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                                Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
+                                Text("批量导入子目录", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
 
@@ -427,19 +432,19 @@ fun CategoriesScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RaylineRadius.card)
                                 .background(colors.surfaceVariant)
                                 .clickable { showDefaultRootPicker = true }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.CreateNewFolder,
                                 contentDescription = null,
                                 tint = colors.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(RaylineSize.iconMd)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s2))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "新建分类默认总目录",

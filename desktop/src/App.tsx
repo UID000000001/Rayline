@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Check,
   CheckSquare,
+  ChevronRight,
+  Clock,
   Cpu,
+  Download,
   Eye,
   EyeOff,
   Film,
@@ -11,8 +14,10 @@ import {
   FolderPlus,
   History,
   Home,
+  Image as ImageIcon,
   Info,
   Layers,
+  Menu,
   Moon,
   Palette,
   Pin,
@@ -25,6 +30,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   api,
@@ -89,6 +95,7 @@ type ActiveTab =
 export const App: React.FC = () => {
   const [boot, setBoot] = useState<AppBootstrap | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("HOME");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [locked, setLocked] = useState(false);
 
   // Workspace state
@@ -133,6 +140,11 @@ export const App: React.FC = () => {
   // Toast with optional batch undo
   const [toast, setToast] = useState<{ text: string; batchId?: string } | null>(null);
   const [lastBatchId, setLastBatchId] = useState<string | null>(null);
+
+  const navigateTo = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    setMobileNavOpen(false);
+  };
 
   const showToast = (text: string, batchId?: string) => {
     setToast({ text, batchId });
@@ -193,17 +205,19 @@ export const App: React.FC = () => {
     if (!settings) return;
     const root = document.documentElement;
     root.setAttribute("data-theme", resolvedDark ? "dark" : "light");
+    root.setAttribute("data-wallpaper", settings.hasBgImage ? "true" : "false");
     root.style.setProperty("--accent", settings.accentHex);
-    root.style.setProperty("--accent-soft", `${settings.accentHex}29`);
+    root.style.setProperty("--accent-soft", `${settings.accentHex}26`);
+    root.style.setProperty("--accent-border", `${settings.accentHex}61`);
     if (settings.hasBgImage) {
       const a = settings.cardOpacity;
       root.style.setProperty(
         "--surface",
-        resolvedDark ? `rgba(18, 24, 38, ${a})` : `rgba(255, 255, 255, ${a})`
+        resolvedDark ? `rgba(24, 26, 31, ${a})` : `rgba(255, 255, 255, ${a})`
       );
       root.style.setProperty(
         "--surface-2",
-        resolvedDark ? `rgba(26, 35, 54, ${Math.min(0.96, a + 0.04)})` : `rgba(241, 245, 249, ${Math.min(0.96, a + 0.04)})`
+        resolvedDark ? `rgba(31, 34, 41, ${Math.min(0.96, a + 0.04)})` : `rgba(238, 241, 245, ${Math.min(0.96, a + 0.04)})`
       );
     } else {
       root.style.removeProperty("--surface");
@@ -552,35 +566,52 @@ export const App: React.FC = () => {
       )}
 
       <div className="app-shell">
-        {/* Left Navigation Rail */}
-        <aside className="sidebar">
+        {mobileNavOpen && (
+          <div className="drawer-backdrop" onClick={() => setMobileNavOpen(false)} />
+        )}
+
+        {/* Left Navigation Rail (Fixed on >=1024px, Slide-over Drawer on <1024px) */}
+        <aside className={`sidebar ${mobileNavOpen ? "drawer-open" : ""}`}>
           <div className="brand-header">
-            <RaylineLogo size={36} radius={10} />
-            <div style={{ minWidth: 0 }}>
+            <RaylineLogo size={32} radius={8} />
+            <div style={{ minWidth: 0, flex: 1 }}>
               <div className="brand-title">折光归序 · Rayline</div>
-              <div className="brand-sub">v{boot.version} · 离线媒体整理</div>
+              <div className="brand-sub">v{boot.version} · 本地离线整理</div>
             </div>
+            <button
+              className="btn btn-sm btn-icon btn-ghost mobile-menu-btn"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="关闭导航菜单"
+            >
+              <X size={16} />
+            </button>
           </div>
 
-          <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => void browseAndOpenFolder(false)}>
+          <button
+            className="btn sidebar-open-btn"
+            onClick={() => {
+              setMobileNavOpen(false);
+              void browseAndOpenFolder(false);
+            }}
+          >
             <FolderOpen size={15} /> 打开本地文件夹
           </button>
 
           <div className="sidebar-section">
             <button
               className={`nav-item ${activeTab === "HOME" ? "active" : ""}`}
-              onClick={() => setActiveTab("HOME")}
+              onClick={() => navigateTo("HOME")}
             >
-              <Home size={16} />
+              <Home size={15} />
               <span className="nav-text">主页与目录中心</span>
             </button>
-            {currentFolder && (
+            {currentFolder && !isCurrentPinned && (
               <button
                 className={`nav-item ${activeTab === "WORKSPACE" ? "active" : ""}`}
-                onClick={() => setActiveTab("WORKSPACE")}
+                onClick={() => navigateTo("WORKSPACE")}
               >
-                <Layers size={16} />
-                <span className="nav-text">当前整理：{currentFolder.split(/[\\/]/).pop()}</span>
+                <Layers size={15} />
+                <span className="nav-text">当前：{currentFolder.split(/[\\/]/).pop()}</span>
                 <span className="nav-badge">{items.length}</span>
               </button>
             )}
@@ -591,41 +622,48 @@ export const App: React.FC = () => {
               <div className="sidebar-label">
                 <span>已固定目录</span>
               </div>
-              {boot.pinnedFolders.map((pf) => (
-                <button
-                  key={pf.path}
-                  className={`nav-item ${activeTab === "WORKSPACE" && currentFolder === pf.path ? "active" : ""}`}
-                  onClick={() => void openFolder(pf.path, pf.includeSubfolders)}
-                  title={pf.path}
-                >
-                  <Pin size={14} />
-                  <span className="nav-text">{pf.displayName}</span>
-                </button>
-              ))}
+              {boot.pinnedFolders.map((pf) => {
+                const isActivePinned = activeTab === "WORKSPACE" && currentFolder === pf.path;
+                return (
+                  <button
+                    key={pf.path}
+                    className={`nav-item ${isActivePinned ? "active" : ""}`}
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      void openFolder(pf.path, pf.includeSubfolders);
+                    }}
+                    title={pf.path}
+                  >
+                    <Pin size={14} />
+                    <span className="nav-text">{pf.displayName}</span>
+                    {isActivePinned && <span className="nav-badge">{items.length}</span>}
+                  </button>
+                );
+              })}
             </div>
           )}
 
           <div className="sidebar-section">
-            <div className="sidebar-label"><span>管理与保护</span></div>
+            <div className="sidebar-label"><span>管理与引擎</span></div>
             <button
               className={`nav-item ${activeTab === "CATEGORIES" ? "active" : ""}`}
               onClick={() => {
-                setActiveTab("CATEGORIES");
+                navigateTo("CATEGORIES");
                 void refreshCategoryStatuses();
               }}
             >
-              <FolderInput size={16} />
+              <FolderInput size={15} />
               <span className="nav-text">分类目标与快捷键</span>
               <span className="nav-badge">{boot.categories.length}</span>
             </button>
             <button
               className={`nav-item ${activeTab === "AI" ? "active" : ""}`}
               onClick={() => {
-                setActiveTab("AI");
+                navigateTo("AI");
                 void refreshAiData();
               }}
             >
-              <Cpu size={16} />
+              <Cpu size={15} />
               <span className="nav-text">AI 与视觉引擎</span>
               <span className="nav-badge">
                 {settings.vlmEnabled ? "VLM" : boot.aiStatus.builtinFaceReady || boot.aiStatus.builtinClassifierReady ? "ONNX" : "视觉"}
@@ -634,69 +672,65 @@ export const App: React.FC = () => {
             <button
               className={`nav-item ${activeTab === "TRASH" ? "active" : ""}`}
               onClick={async () => {
-                setActiveTab("TRASH");
+                navigateTo("TRASH");
                 setTrashEntries(await api.listTrash());
               }}
             >
-              <Trash2 size={16} />
+              <Trash2 size={15} />
               <span className="nav-text">待删除回收站</span>
               {boot.trashCount > 0 && <span className="nav-badge">{boot.trashCount}</span>}
             </button>
             <button
               className={`nav-item ${activeTab === "HISTORY" ? "active" : ""}`}
               onClick={async () => {
-                setActiveTab("HISTORY");
+                navigateTo("HISTORY");
                 setHistoryRecords(await api.listHistory());
               }}
             >
-              <History size={16} />
+              <History size={15} />
               <span className="nav-text">操作历史与撤销</span>
               {boot.historyCount > 0 && <span className="nav-badge">{boot.historyCount}</span>}
             </button>
             <button
               className={`nav-item ${activeTab === "APPEARANCE" ? "active" : ""}`}
-              onClick={() => setActiveTab("APPEARANCE")}
+              onClick={() => navigateTo("APPEARANCE")}
             >
-              <Palette size={16} />
+              <Palette size={15} />
               <span className="nav-text">外观与背景取色</span>
             </button>
             <button
               className={`nav-item ${activeTab === "PRIVACY" ? "active" : ""}`}
-              onClick={() => setActiveTab("PRIVACY")}
+              onClick={() => navigateTo("PRIVACY")}
             >
-              <Shield size={16} />
+              <Shield size={15} />
               <span className="nav-text">隐私锁与防社死</span>
             </button>
             <button
               className={`nav-item ${activeTab === "ABOUT" ? "active" : ""}`}
-              onClick={() => setActiveTab("ABOUT")}
+              onClick={() => navigateTo("ABOUT")}
             >
-              <Info size={16} />
+              <Info size={15} />
               <span className="nav-text">关于 · 更新与声明</span>
             </button>
           </div>
 
           <div className="sidebar-footer">
-            <div style={{ display: "flex", gap: 6 }}>
-              <button
-                className="btn"
-                style={{ flex: 1 }}
-                onClick={() => void handleUpdateSettings({ themeMode: resolvedDark ? "LIGHT" : "DARK" })}
-                title="快速切换日夜模式"
-              >
-                {resolvedDark ? <Sun size={14} /> : <Moon size={14} />}
-                {resolvedDark ? "浅色" : "深色"}
-              </button>
-              <button
-                className={`btn ${settings.discreetMode ? "btn-danger" : ""}`}
-                style={{ flex: 1 }}
-                onClick={() => void handleUpdateSettings({ discreetMode: !settings.discreetMode })}
-                title="一键防社死模糊 (快捷键 B)"
-              >
-                {settings.discreetMode ? <EyeOff size={14} /> : <Eye size={14} />}
-                防社死
-              </button>
-            </div>
+            <button
+              className="btn btn-sm"
+              onClick={() => void handleUpdateSettings({ themeMode: resolvedDark ? "LIGHT" : "DARK" })}
+              title="快速切换浅色 / 深色模式"
+            >
+              {resolvedDark ? <Sun size={14} /> : <Moon size={14} />}
+              {resolvedDark ? "浅色" : "深色"}
+            </button>
+            <button
+              className={`btn btn-sm ${settings.discreetMode ? "btn-danger" : ""}`}
+              onClick={() => void handleUpdateSettings({ discreetMode: !settings.discreetMode })}
+              title="一键防社死模糊 (快捷键 B)"
+            >
+              {settings.discreetMode ? <EyeOff size={14} /> : <Eye size={14} />}
+              防社死
+            </button>
           </div>
         </aside>
 
@@ -705,19 +739,27 @@ export const App: React.FC = () => {
           {/* Top Bar */}
           <header className="topbar">
             <div className="topbar-left">
+              <button
+                className="btn btn-icon mobile-menu-btn"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="打开导航菜单"
+                title="打开导航菜单"
+              >
+                <Menu size={16} />
+              </button>
               {activeTab === "WORKSPACE" && currentFolder ? (
                 <div style={{ minWidth: 0 }}>
                   <div className="folder-heading">{currentFolder.split(/[\\/]/).pop() || currentFolder}</div>
-                  <div className="folder-path-sub">
+                  <div className="folder-path-sub" title={currentFolder}>
                     {currentFolder} · 显示 {filteredItems.length} / {items.length} 项
                   </div>
                 </div>
               ) : (
                 <div className="folder-heading">
-                  {activeTab === "HOME" && "折光归序 · Rayline 桌面整理台"}
-                  {activeTab === "CATEGORIES" && "分类目标、已有目录绑定与快捷键"}
+                  {activeTab === "HOME" && "目录中心"}
+                  {activeTab === "CATEGORIES" && "分类目标与已有目录绑定"}
                   {activeTab === "AI" && "本地 AI 模型与视觉特征引擎"}
-                  {activeTab === "TRASH" && "安全待删除回收站"}
+                  {activeTab === "TRASH" && "待删除回收站"}
                   {activeTab === "HISTORY" && "操作历史与整批撤销"}
                   {activeTab === "APPEARANCE" && "外观、深浅模式与自定义背景取色"}
                   {activeTab === "PRIVACY" && "隐私保护、密码锁与双重找回"}
@@ -728,16 +770,16 @@ export const App: React.FC = () => {
 
             {activeTab === "WORKSPACE" && currentFolder && (
               <div className="topbar-right">
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--text-muted)", cursor: "pointer" }}>
+                <label className="topbar-check">
                   <input
                     type="checkbox"
                     checked={includeSubfolders}
                     onChange={(e) => void openFolder(currentFolder, e.target.checked)}
                   />
-                  含子文件夹
+                  含子目录
                 </label>
                 <button
-                  className={`btn ${isCurrentPinned ? "btn-active" : ""}`}
+                  className={`btn btn-sm ${isCurrentPinned ? "btn-active" : ""}`}
                   onClick={async () => {
                     if (isCurrentPinned) await api.unpinFolder(currentFolder);
                     else await api.pinFolder(currentFolder, includeSubfolders);
@@ -745,14 +787,14 @@ export const App: React.FC = () => {
                     showToast(isCurrentPinned ? "已取消固定" : "已固定至左侧栏与主页");
                   }}
                 >
-                  {isCurrentPinned ? <PinOff size={14} /> : <Pin size={14} />}
+                  {isCurrentPinned ? <PinOff size={13} /> : <Pin size={13} />}
                   {isCurrentPinned ? "取消固定" : "固定目录"}
                 </button>
                 <button
-                  className={`btn ${boundCategoryPaths.has(normalizePathClient(currentFolder)) ? "btn-active" : ""}`}
+                  className={`btn btn-sm ${boundCategoryPaths.has(normalizePathClient(currentFolder)) ? "btn-active" : ""}`}
                   onClick={() => {
                     if (boundCategoryPaths.has(normalizePathClient(currentFolder))) {
-                      setActiveTab("CATEGORIES");
+                      navigateTo("CATEGORIES");
                       void refreshCategoryStatuses();
                     } else {
                       void handlePromoteFolder(currentFolder);
@@ -760,41 +802,46 @@ export const App: React.FC = () => {
                   }}
                   title="把当前打开的文件夹直接设为分类目标，之后其他目录的文件可一键归类到这里"
                 >
-                  <FolderPlus size={14} />
+                  <FolderPlus size={13} />
                   {boundCategoryPaths.has(normalizePathClient(currentFolder)) ? "已是分类目标" : "设为分类目标"}
                 </button>
                 <button
-                  className="btn"
+                  className="btn btn-sm"
                   disabled={analyzingVisual || analyzingAi || items.length === 0}
                   onClick={() => void handleVisualAnalyze()}
-                  title="零模型毫秒级像素特征分析（色彩饱和度、边缘纹理、文字行与肤色），保留原有离线能力"
+                  title="零模型毫秒级像素特征分析（色彩饱和度、边缘纹理、文字行与肤色）"
                 >
-                  <Sparkles size={14} /> {analyzingVisual ? "视觉分析中…" : "离线视觉分析"}
+                  <Sparkles size={13} /> {analyzingVisual ? "分析中…" : "视觉分析"}
                 </button>
                 <button
-                  className="btn"
+                  className="btn btn-sm"
                   disabled={analyzingAi || analyzingVisual || items.length === 0}
                   onClick={() => void handleAiAnalyze()}
-                  title="运行本地 AI 模型（YuNet 人脸 + MobileNetV2 + Windows OCR + 可选扩展模型/本机大模型），结果自动融合视觉特征"
+                  title="运行本地 AI 模型（YuNet 人脸 + MobileNetV2 + Windows OCR + 可选扩展模型/本机大模型）"
                 >
-                  <Cpu size={14} /> {analyzingAi ? "AI 识别中…" : "本地 AI 识别"}
+                  <Cpu size={13} /> {analyzingAi ? "AI 识别中…" : "AI 识别"}
                 </button>
                 <button
-                  className={`btn ${allFilteredSelected ? "btn-active" : ""}`}
+                  className={`btn btn-sm ${allFilteredSelected ? "btn-active" : ""}`}
                   onClick={toggleSelectAll}
                   title="全选 / 取消全选 (Ctrl+A)"
                 >
-                  <CheckSquare size={14} /> {allFilteredSelected ? "取消全选" : "全选"}
+                  <CheckSquare size={13} /> {allFilteredSelected ? "取消全选" : "全选"}
                 </button>
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-sm btn-primary"
                   disabled={filteredItems.length === 0}
                   onClick={() => setTriageIndex(0)}
                 >
-                  <Play size={14} /> 极速精分
+                  <Play size={13} /> 极速精分
                 </button>
-                <button className="btn btn-icon" onClick={() => void openFolder(currentFolder, includeSubfolders)} title="重新扫描">
-                  <RefreshCw size={14} />
+                <button
+                  className="btn btn-sm btn-icon"
+                  onClick={() => void openFolder(currentFolder, includeSubfolders)}
+                  title="重新扫描"
+                  aria-label="重新扫描"
+                >
+                  <RefreshCw size={13} />
                 </button>
               </div>
             )}
@@ -820,11 +867,9 @@ export const App: React.FC = () => {
                       onClick={() => setFilter((f) => ({ ...f, bucket: f.bucket === b ? "ALL" : b }))}
                     >
                       <span
+                        className="bucket-dot"
                         style={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: "50%",
-                          background: filter.bucket === b ? "#fff" : BUCKET_META[b].color,
+                          background: filter.bucket === b ? "#ffffff" : BUCKET_META[b].color,
                         }}
                       />
                       {BUCKET_META[b].label} {cnt}
@@ -840,74 +885,76 @@ export const App: React.FC = () => {
                     className="input"
                     value={filter.searchQuery}
                     onChange={(e) => setFilter((f) => ({ ...f, searchQuery: e.target.value }))}
-                    placeholder="搜索文件名/相机/OCR/AI标签（支持 pixiv|twitter 或 /正则/）"
+                    placeholder="搜索文件名 / OCR / AI 标签…"
                   />
                 </div>
-                <select
-                  className="select"
-                  value={filter.mediaType}
-                  onChange={(e) => setFilter((f) => ({ ...f, mediaType: e.target.value as FilterState["mediaType"] }))}
-                >
-                  <option value="ALL">全部类型</option>
-                  <option value="IMAGE">仅图片</option>
-                  <option value="GIF">仅动图/GIF</option>
-                  <option value="VIDEO">仅视频</option>
-                </select>
-                <select
-                  className="select"
-                  value={filter.orientation}
-                  onChange={(e) => setFilter((f) => ({ ...f, orientation: e.target.value as FilterState["orientation"] }))}
-                >
-                  <option value="ALL">全部方向</option>
-                  <option value="LANDSCAPE">横图/横屏</option>
-                  <option value="PORTRAIT">竖图/竖屏</option>
-                  <option value="SQUARE">方形图</option>
-                </select>
-                <select
-                  className="select"
-                  value={filter.duration}
-                  onChange={(e) => setFilter((f) => ({ ...f, duration: e.target.value as FilterState["duration"] }))}
-                >
-                  <option value="ALL">视频时长</option>
-                  <option value="SHORT">≤ 1 分钟短视频</option>
-                  <option value="MEDIUM">1–15 分钟</option>
-                  <option value="ANIME_EP">15–40 分钟番剧档</option>
-                  <option value="LONG">&gt; 40 分钟长片</option>
-                </select>
-                <select
-                  className="select"
-                  value={filter.aiFilter}
-                  onChange={(e) => setFilter((f) => ({ ...f, aiFilter: e.target.value as AiFeatureFilter }))}
-                >
-                  <option value="ALL">AI / 视觉特征</option>
-                  <option value="HAS_FACE">含人脸 (YuNet)</option>
-                  <option value="HEAVY_TEXT">含多文字 / 截图 OCR</option>
-                  <option value="ANIME_STYLE">二次元 / 插画画风</option>
-                  <option value="SCENERY">风景 / 壁纸感</option>
-                  <option value="SENSITIVE_HINT">疑似敏感提示</option>
-                  <option value="VISUAL_ANIME">视觉特征·高二次元分</option>
-                  <option value="VISUAL_SCREENSHOT">视觉特征·高截图分</option>
-                  <option value="ANALYZED_ONLY">仅已分析图片</option>
-                </select>
-                <select
-                  className="select"
-                  value={filter.sortBy}
-                  onChange={(e) => setFilter((f) => ({ ...f, sortBy: e.target.value as FilterState["sortBy"] }))}
-                >
-                  <option value="DATE_DESC">最新修改优先</option>
-                  <option value="DATE_ASC">最早修改优先</option>
-                  <option value="SIZE_DESC">体积从大到小</option>
-                  <option value="NAME_ASC">文件名 A–Z</option>
-                </select>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--text-muted)", cursor: "pointer" }}>
-                  <input
-                    type="checkbox"
-                    checked={filter.exifOnly}
-                    onChange={(e) => setFilter((f) => ({ ...f, exifOnly: e.target.checked }))}
-                  />
-                  仅含相机 EXIF
-                </label>
-                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)" }}>
+                <div className="filter-select-strip">
+                  <select
+                    className="select"
+                    value={filter.mediaType}
+                    onChange={(e) => setFilter((f) => ({ ...f, mediaType: e.target.value as FilterState["mediaType"] }))}
+                  >
+                    <option value="ALL">全部类型</option>
+                    <option value="IMAGE">仅图片</option>
+                    <option value="GIF">仅动图/GIF</option>
+                    <option value="VIDEO">仅视频</option>
+                  </select>
+                  <select
+                    className="select"
+                    value={filter.orientation}
+                    onChange={(e) => setFilter((f) => ({ ...f, orientation: e.target.value as FilterState["orientation"] }))}
+                  >
+                    <option value="ALL">全部方向</option>
+                    <option value="LANDSCAPE">横图/横屏</option>
+                    <option value="PORTRAIT">竖图/竖屏</option>
+                    <option value="SQUARE">方形图</option>
+                  </select>
+                  <select
+                    className="select"
+                    value={filter.duration}
+                    onChange={(e) => setFilter((f) => ({ ...f, duration: e.target.value as FilterState["duration"] }))}
+                  >
+                    <option value="ALL">视频时长</option>
+                    <option value="SHORT">≤ 1 分钟短视频</option>
+                    <option value="MEDIUM">1–15 分钟</option>
+                    <option value="ANIME_EP">15–40 分钟番剧档</option>
+                    <option value="LONG">&gt; 40 分钟长片</option>
+                  </select>
+                  <select
+                    className="select"
+                    value={filter.aiFilter}
+                    onChange={(e) => setFilter((f) => ({ ...f, aiFilter: e.target.value as AiFeatureFilter }))}
+                  >
+                    <option value="ALL">AI / 视觉特征</option>
+                    <option value="HAS_FACE">含人脸 (YuNet)</option>
+                    <option value="HEAVY_TEXT">含多文字 / 截图 OCR</option>
+                    <option value="ANIME_STYLE">二次元 / 插画画风</option>
+                    <option value="SCENERY">风景 / 壁纸感</option>
+                    <option value="SENSITIVE_HINT">疑似敏感提示</option>
+                    <option value="VISUAL_ANIME">视觉特征·高二次元分</option>
+                    <option value="VISUAL_SCREENSHOT">视觉特征·高截图分</option>
+                    <option value="ANALYZED_ONLY">仅已分析图片</option>
+                  </select>
+                  <select
+                    className="select"
+                    value={filter.sortBy}
+                    onChange={(e) => setFilter((f) => ({ ...f, sortBy: e.target.value as FilterState["sortBy"] }))}
+                  >
+                    <option value="DATE_DESC">最新修改优先</option>
+                    <option value="DATE_ASC">最早修改优先</option>
+                    <option value="SIZE_DESC">体积从大到小</option>
+                    <option value="NAME_ASC">文件名 A–Z</option>
+                  </select>
+                  <label className="topbar-check">
+                    <input
+                      type="checkbox"
+                      checked={filter.exifOnly}
+                      onChange={(e) => setFilter((f) => ({ ...f, exifOnly: e.target.checked }))}
+                    />
+                    仅含相机 EXIF
+                  </label>
+                </div>
+                <div className="cols-control">
                   <span>列数</span>
                   <input
                     type="range"
@@ -915,7 +962,6 @@ export const App: React.FC = () => {
                     max={7}
                     value={gridCols}
                     onChange={(e) => setGridCols(Number(e.target.value))}
-                    style={{ width: 68 }}
                   />
                 </div>
               </div>
@@ -926,155 +972,212 @@ export const App: React.FC = () => {
           <div className="workspace-scroll">
             {activeTab === "HOME" && (
               <div className="page-wrap">
-                <div className="card-panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18 }}>
-                  <div>
-                    <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 6 }}>
-                      混乱入光，井然归序
-                    </h1>
-                    <div style={{ color: "var(--text-muted)", fontSize: 13.5, maxWidth: 640 }}>
-                      选择一个混杂着照片、壁纸、截图、表情包、二次元插画、短视频与番剧的本地文件夹，智能预筛 9 大类别，结合像素视觉特征与纯本地 ONNX / Windows OCR / 可选大模型辅助极速分拣；电脑上原本已有的文件夹也可一键设为分类目标。
+                {/* Task-first Utility Header with Compact Telemetry Strip */}
+                <div className="utility-header">
+                  <div className="utility-header-copy">
+                    <h1 className="utility-title">选择要整理的本地文件夹</h1>
+                    <div className="telemetry-strip">
+                      <span className="telemetry-item">
+                        已固定目录 <span className="telemetry-value">{boot.pinnedFolders.length}</span>
+                      </span>
+                      <span className="telemetry-sep" aria-hidden="true" />
+                      <span className="telemetry-item">
+                        分类目标 <span className="telemetry-value">{boot.categories.length}</span>
+                      </span>
+                      <span className="telemetry-sep" aria-hidden="true" />
+                      <span className="telemetry-item">
+                        离线引擎{" "}
+                        <span className="telemetry-value">
+                          {boot.aiStatus.builtinFaceReady || boot.aiStatus.builtinClassifierReady ? "视觉 + 内置 ONNX" : "本地视觉分桶"}
+                        </span>
+                      </span>
                     </div>
                   </div>
-                  <div style={{ display: "flex", gap: 10, flexShrink: 0, flexWrap: "wrap" }}>
-                    <button className="btn btn-primary" style={{ height: 40, padding: "0 18px" }} onClick={() => void browseAndOpenFolder(false)}>
-                      <FolderOpen size={16} /> 浏览并整理文件夹
+                  <div className="utility-actions">
+                    <button className="btn btn-primary" onClick={() => void browseAndOpenFolder(false)}>
+                      <FolderOpen size={15} /> 浏览并整理文件夹
                     </button>
-                    <button className="btn" style={{ height: 40 }} onClick={() => void browseAndOpenFolder(true)}>
-                      <Pin size={15} /> 选择并固定
+                    <button className="btn" onClick={() => void browseAndOpenFolder(true)}>
+                      <Pin size={14} /> 选择并固定
                     </button>
                   </div>
                 </div>
 
                 {boot.pinnedFolders.length > 0 && (
-                  <div className="card-panel">
-                    <div className="card-panel-title">
-                      <span>已固定目录（常驻主页）</span>
+                  <section className="page-section">
+                    <div className="section-header">
+                      <div className="section-title">
+                        <span>已固定目录</span>
+                        <span className="section-count">{boot.pinnedFolders.length} 个</span>
+                      </div>
                     </div>
                     <div className="folder-grid">
                       {boot.pinnedFolders.map((pf) => {
                         const isBound = boundCategoryPaths.has(normalizePathClient(pf.path));
                         return (
                           <div key={pf.path} className="folder-tile" onClick={() => void openFolder(pf.path, pf.includeSubfolders)}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                              <span style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pf.displayName}</span>
-                              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                            <div className="folder-tile-top">
+                              <span className="folder-tile-icon folder-tile-icon--pinned">
+                                <Pin size={16} />
+                              </span>
+                              <div className="folder-tile-info">
+                                <div className="folder-tile-head">
+                                  <span className="folder-tile-name">{pf.displayName}</span>
+                                  <span className="folder-tile-count">已固定</span>
+                                </div>
+                                <div className="folder-tile-path" title={pf.path}>{pf.path}</div>
+                              </div>
+                            </div>
+                            <div className="folder-tile-foot">
+                              <button
+                                className={`btn btn-sm ${isBound ? "btn-active" : ""}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isBound) {
+                                    navigateTo("CATEGORIES");
+                                    void refreshCategoryStatuses();
+                                  } else {
+                                    void handlePromoteFolder(pf.path);
+                                  }
+                                }}
+                                title="将此已有目录一键设为分类目标"
+                              >
+                                <FolderPlus size={12} /> {isBound ? "已是分类目标" : "设为分类目标"}
+                              </button>
+                              <div className="folder-tile-foot-right">
                                 <button
-                                  className={`btn ${isBound ? "btn-active" : ""}`}
-                                  style={{ height: 24, padding: "0 7px", fontSize: 11 }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (isBound) {
-                                      setActiveTab("CATEGORIES");
-                                      void refreshCategoryStatuses();
-                                    } else {
-                                      void handlePromoteFolder(pf.path);
-                                    }
-                                  }}
-                                  title="将此已有目录一键设为分类目标"
-                                >
-                                  <FolderPlus size={12} /> {isBound ? "已是目标" : "设为目标"}
-                                </button>
-                                <button
-                                  className="btn btn-icon"
-                                  style={{ width: 24, height: 24 }}
+                                  className="btn btn-sm btn-ghost btn-icon"
                                   onClick={async (e) => {
                                     e.stopPropagation();
                                     await api.unpinFolder(pf.path);
                                     await reloadBootstrap(false);
                                   }}
                                   title="取消固定"
+                                  aria-label="取消固定"
                                 >
-                                  <PinOff size={12} />
+                                  <PinOff size={13} />
                                 </button>
+                                <span className="folder-tile-arrow" aria-hidden="true">
+                                  <ChevronRight size={15} />
+                                </span>
                               </div>
-                            </div>
-                            <div style={{ fontSize: 11.5, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {pf.path}
                             </div>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {boot.recentFolders.length > 0 && (
-                  <div className="card-panel">
-                    <div className="card-panel-title"><span>最近整理目录</span></div>
+                  <section className="page-section">
+                    <div className="section-header">
+                      <div className="section-title">
+                        <span>最近整理</span>
+                        <span className="section-count">{Math.min(6, boot.recentFolders.length)} 个</span>
+                      </div>
+                    </div>
                     <div className="folder-grid">
                       {boot.recentFolders.slice(0, 6).map((rf) => {
                         const isBound = boundCategoryPaths.has(normalizePathClient(rf.path));
                         return (
                           <div key={rf.path} className="folder-tile" onClick={() => void openFolder(rf.path, false)}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                              <span style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rf.displayName}</span>
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                                <span className="nav-badge">{rf.itemCount} 项</span>
-                                <button
-                                  className={`btn ${isBound ? "btn-active" : ""}`}
-                                  style={{ height: 24, padding: "0 7px", fontSize: 11 }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (isBound) {
-                                      setActiveTab("CATEGORIES");
-                                      void refreshCategoryStatuses();
-                                    } else {
-                                      void handlePromoteFolder(rf.path);
-                                    }
-                                  }}
-                                  title="将此已有目录一键设为分类目标"
-                                >
-                                  <FolderPlus size={12} /> {isBound ? "已是目标" : "设为目标"}
-                                </button>
+                            <div className="folder-tile-top">
+                              <span className="folder-tile-icon">
+                                <Clock size={16} />
+                              </span>
+                              <div className="folder-tile-info">
+                                <div className="folder-tile-head">
+                                  <span className="folder-tile-name">{rf.displayName}</span>
+                                  <span className="folder-tile-count">{rf.itemCount} 项</span>
+                                </div>
+                                <div className="folder-tile-path" title={rf.path}>{rf.path}</div>
                               </div>
                             </div>
-                            <div style={{ fontSize: 11.5, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {rf.path}
+                            <div className="folder-tile-foot">
+                              <button
+                                className={`btn btn-sm ${isBound ? "btn-active" : ""}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isBound) {
+                                    navigateTo("CATEGORIES");
+                                    void refreshCategoryStatuses();
+                                  } else {
+                                    void handlePromoteFolder(rf.path);
+                                  }
+                                }}
+                                title="将此已有目录一键设为分类目标"
+                              >
+                                <FolderPlus size={12} /> {isBound ? "已是分类目标" : "设为分类目标"}
+                              </button>
+                              <span className="folder-tile-arrow" aria-hidden="true">
+                                <ChevronRight size={15} />
+                              </span>
                             </div>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 )}
 
-                <div className="card-panel">
-                  <div className="card-panel-title"><span>系统常见媒体目录</span></div>
+                <section className="page-section">
+                  <div className="section-header">
+                    <div className="section-title">
+                      <span>系统常见媒体目录</span>
+                      <span className="section-count">{boot.systemFolders.length} 个</span>
+                    </div>
+                  </div>
                   <div className="folder-grid">
                     {boot.systemFolders.map((sf) => {
                       const isBound = boundCategoryPaths.has(normalizePathClient(sf.path));
+                      const lower = `${sf.displayName} ${sf.path}`.toLowerCase();
+                      const FolderIcon = lower.includes("video") || lower.includes("视频")
+                        ? Film
+                        : lower.includes("picture") || lower.includes("图片")
+                          ? ImageIcon
+                          : lower.includes("download") || lower.includes("下载")
+                            ? Download
+                            : FolderOpen;
                       return (
                         <div key={sf.path} className="folder-tile" onClick={() => void openFolder(sf.path, false)}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                            <span style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sf.displayName}</span>
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                              <span className="nav-badge">{sf.mediaCount} 项</span>
-                              <button
-                                className={`btn ${isBound ? "btn-active" : ""}`}
-                                style={{ height: 24, padding: "0 7px", fontSize: 11 }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (isBound) {
-                                    setActiveTab("CATEGORIES");
-                                    void refreshCategoryStatuses();
-                                  } else {
-                                    void handlePromoteFolder(sf.path);
-                                  }
-                                }}
-                                title="将此已有目录一键设为分类目标"
-                              >
-                                <FolderPlus size={12} /> {isBound ? "已是目标" : "设为目标"}
-                              </button>
+                          <div className="folder-tile-top">
+                            <span className="folder-tile-icon">
+                              <FolderIcon size={16} />
+                            </span>
+                            <div className="folder-tile-info">
+                              <div className="folder-tile-head">
+                                <span className="folder-tile-name">{sf.displayName}</span>
+                                <span className="folder-tile-count">{sf.mediaCount.toLocaleString()} 项</span>
+                              </div>
+                              <div className="folder-tile-path" title={sf.path}>{sf.path}</div>
                             </div>
                           </div>
-                          <div style={{ fontSize: 11.5, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {sf.path}
+                          <div className="folder-tile-foot">
+                            <button
+                              className={`btn btn-sm ${isBound ? "btn-active" : ""}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isBound) {
+                                  navigateTo("CATEGORIES");
+                                  void refreshCategoryStatuses();
+                                } else {
+                                  void handlePromoteFolder(sf.path);
+                                }
+                              }}
+                              title="将此已有目录一键设为分类目标"
+                            >
+                              <FolderPlus size={12} /> {isBound ? "已是分类目标" : "设为分类目标"}
+                            </button>
+                            <span className="folder-tile-arrow" aria-hidden="true">
+                              <ChevronRight size={15} />
+                            </span>
                           </div>
                         </div>
                       );
                     })}
                   </div>
-                </div>
+                </section>
               </div>
             )}
 
@@ -1089,8 +1192,8 @@ export const App: React.FC = () => {
                   </div>
                 ) : (
                   <div
-                    className="media-grid"
-                    style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+                    className={`media-grid ${selectedPaths.size > 0 ? "selection-active" : ""}`}
+                    style={{ "--grid-cols": gridCols } as React.CSSProperties}
                   >
                     {filteredItems.map((item, idx) => {
                       const selected = selectedPaths.has(item.path);
@@ -1110,24 +1213,11 @@ export const App: React.FC = () => {
                         >
                           <div className="media-thumb-box">
                             {item.mediaType === "VIDEO" ? (
-                              <div
-                                className={settings.discreetMode ? "discreet-blur" : ""}
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  gap: 8,
-                                  background: "linear-gradient(145deg, #131c31, #1e2d4d)",
-                                  color: "#7dd3fc",
-                                }}
-                              >
-                                <Film size={32} />
-                                <span style={{ fontSize: 12, fontWeight: 700, color: "#e2e8f0" }}>
-                                  {item.ext.toUpperCase()} {item.durationMs > 0 ? `· ${formatDuration(item.durationMs)}` : ""}
+                              <div className={`video-placeholder ${settings.discreetMode ? "discreet-blur" : ""}`}>
+                                <span className="video-play-disc">
+                                  <Play size={16} />
                                 </span>
+                                <span className="video-placeholder-ext">{item.ext.toUpperCase()}</span>
                               </div>
                             ) : (
                               <img
@@ -1139,10 +1229,8 @@ export const App: React.FC = () => {
                             )}
 
                             <div className="thumb-overlay-top">
-                              <span
-                                className="bucket-pill"
-                                style={{ borderLeft: `3px solid ${bucketInfo.color}` }}
-                              >
+                              <span className="bucket-pill">
+                                <span className="bucket-dot" style={{ background: bucketInfo.color }} />
                                 {bucketInfo.label}
                               </span>
                               <div
@@ -1150,31 +1238,36 @@ export const App: React.FC = () => {
                                 onClick={(e) => handleTileSelect(idx, e)}
                                 title="选择 / 取消选择（Shift 连选）"
                               >
-                                {selected && <Check size={14} strokeWidth={3} />}
+                                {selected && <Check size={13} strokeWidth={3} />}
                               </div>
                             </div>
 
                             <div className="thumb-overlay-bottom">
-                              {item.visual.hasSensitiveHint && (
-                                <span className="video-badge" style={{ background: "rgba(244,63,94,0.88)" }}>
+                              {item.visual.hasSensitiveHint ? (
+                                <span className="signal-pill signal-pill--danger">
+                                  <span className="signal-dot" style={{ background: "var(--danger)" }} />
                                   敏感提示
                                 </span>
-                              )}
-                              {item.visual.vlmSuggestedCategory ? (
-                                <span className="video-badge" style={{ background: "rgba(139,92,246,0.88)" }}>
+                              ) : item.visual.vlmSuggestedCategory ? (
+                                <span className="signal-pill signal-pill--accent">
+                                  <span className="signal-dot" style={{ background: "var(--accent)" }} />
                                   AI→{item.visual.vlmSuggestedCategory}
                                 </span>
                               ) : item.visual.faceCount && item.visual.faceCount > 0 ? (
-                                <span className="video-badge" style={{ background: "rgba(16,185,129,0.88)" }}>
-                                  人脸×{item.visual.faceCount}
+                                <span className="signal-pill signal-pill--success">
+                                  <span className="signal-dot" style={{ background: "var(--success)" }} />
+                                  人脸 ×{item.visual.faceCount}
                                 </span>
                               ) : item.visual.tags.length > 0 ? (
-                                <span className="video-badge" style={{ background: "rgba(14,165,233,0.85)" }}>
-                                  ✦ {item.visual.tags[0]}
+                                <span className="signal-pill">
+                                  <span className="signal-dot" style={{ background: "var(--accent)" }} />
+                                  {item.visual.tags[0]}
                                 </span>
-                              ) : null}
+                              ) : (
+                                <span />
+                              )}
                               {item.mediaType === "VIDEO" && item.durationMs > 0 && (
-                                <span className="video-badge">{formatDuration(item.durationMs)}</span>
+                                <span className="signal-pill">{formatDuration(item.durationMs)}</span>
                               )}
                             </div>
                           </div>
@@ -1323,35 +1416,35 @@ export const App: React.FC = () => {
           {/* Floating Batch Selection Action Bar */}
           {activeTab === "WORKSPACE" && selectedPaths.size > 0 && (
             <div className="batch-bar">
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontWeight: 700, color: "var(--accent)" }}>已选 {selectedPaths.size} 项</span>
-                <button className="btn" onClick={toggleSelectAll}>
+              <div className="batch-bar-left">
+                <span className="batch-count">已选 {selectedPaths.size} 项</span>
+                <button className="btn btn-sm" onClick={toggleSelectAll}>
                   {allFilteredSelected ? "全不选" : "全选当前"}
                 </button>
-                <button className="btn" onClick={invertSelection}>反选</button>
+                <button className="btn btn-sm" onClick={invertSelection}>反选</button>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <div className="batch-bar-right">
                 {boot.categories.slice(0, 6).map((cat) => (
                   <button
                     key={cat.id}
-                    className="btn"
+                    className="btn btn-sm"
                     onClick={() => void handleCategorize(Array.from(selectedPaths), cat.id)}
                   >
-                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: cat.colorHex }} />
+                    <span className="bucket-dot" style={{ background: cat.colorHex }} />
                     {settings.disguisePrivateNames && cat.isPrivate ? cat.disguisedName : cat.name}
                   </button>
                 ))}
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-sm btn-primary"
                   onClick={() => setCrossFolderPaths(Array.from(selectedPaths))}
                 >
-                  <FolderInput size={14} /> 跨目录移动/复制
+                  <FolderInput size={13} /> 跨目录移动/复制
                 </button>
                 <button
-                  className="btn btn-danger"
+                  className="btn btn-sm btn-danger"
                   onClick={() => void handleTrash(Array.from(selectedPaths))}
                 >
-                  <Trash2 size={14} /> 回收站
+                  <Trash2 size={13} /> 回收站
                 </button>
               </div>
             </div>
@@ -1484,8 +1577,7 @@ export const App: React.FC = () => {
           <span>{toast.text}</span>
           {toast.batchId && (
             <button
-              className="btn btn-primary"
-              style={{ height: 26, padding: "0 10px", fontSize: 12 }}
+              className="btn btn-sm btn-primary"
               onClick={() => void handleUndoBatch(toast.batchId!)}
             >
               <RotateCcw size={12} /> 撤销
