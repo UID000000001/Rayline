@@ -1,5 +1,6 @@
 package com.mediasieve.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -28,11 +28,8 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,14 +47,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mediasieve.app.data.prefs.AppSettings
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineGroupedSurface
+import com.mediasieve.app.ui.theme.RaylineListDivider
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSectionHeader
+import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RaylineStatusTag
+import com.mediasieve.app.ui.theme.RaylineSurfaceCard
+import com.mediasieve.app.ui.theme.RaylineTonalIconBox
+import com.mediasieve.app.ui.theme.RaylineTopBarDivider
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.ThemeMode
 import com.mediasieve.app.ui.theme.ThemePresets
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -76,101 +84,112 @@ fun AppearanceScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val visual = LocalAppVisualContext.current
+    val hairline = raylineHairlineColor()
 
     Scaffold(
         containerColor = visual.scaffoldContainerColor(),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = visual.topBarContainerColor()
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = visual.topBarContainerColor()
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        }
+                    },
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("外观、深浅模式与自定义背景", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = "浅/深色切换 · 壁纸智能取色 · 对比度调节",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
                     }
-                },
-                title = {
-                    Column {
-                        Text("外观、深浅模式与自定义背景", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "支持浅/深色切换、壁纸自动取色与自适应对比度优化",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                }
-            )
+                )
+                RaylineTopBarDivider()
+            }
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s4)
         ) {
-            // Live Preview Banner
+            // Live Preview Surface
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "实时视觉预览")
+                    RaylineSurfaceCard {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                         ) {
-                            Icon(
-                                imageVector = if (visual.isDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
+                            RaylineTonalIconBox(
+                                icon = if (visual.isDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                                tint = colors.primary
                             )
-                            Text(
-                                text = "实时视觉预览 · 当前为${if (visual.isDark) "深色" else "浅色"}主题",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurface
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
+                                ) {
+                                    Text(
+                                        text = if (visual.isDark) "深色主题" else "浅色主题",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.onSurface
+                                    )
+                                    RaylineStatusTag(
+                                        text = if (visual.hasCustomBackground) "自定义壁纸" else "中性画布",
+                                        tint = colors.primary
+                                    )
+                                }
+                                Text(
+                                    text = if (visual.hasCustomBackground) {
+                                        val bgTone = if (settings.backgroundIsDark) "偏暗壁纸" else "偏亮壁纸"
+                                        "已检测为 $bgTone，已自动协调遮罩与卡片通透度。"
+                                    } else {
+                                        "采用中性无色偏画布，确保照片与插画色彩还原准确。"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
                         }
-                        Text(
-                            text = if (visual.hasCustomBackground) {
-                                val bgTone = if (settings.backgroundIsDark) "偏暗壁纸" else "偏亮壁纸"
-                                "已应用自定义背景（检测为 $bgTone），已自动调整遮罩与卡片通透度确保文字清晰。"
-                            } else {
-                                "使用动态莫奈和谐色板，主色、容器色与中性底色自动联动协调。"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RaylineRadius.card)
                                     .background(colors.primary)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1_5)
                             ) {
-                                Text("主按钮效果", color = colors.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("主操作", color = colors.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RaylineRadius.card)
                                     .background(colors.primaryContainer)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1_5)
                             ) {
-                                Text("标签容器", color = colors.onPrimaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text("高亮容器", color = colors.onPrimaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RaylineRadius.card)
                                     .background(colors.surfaceVariant)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .border(0.85.dp, hairline, RaylineRadius.card)
+                                    .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1_5)
                             ) {
-                                Text("次级卡片", color = colors.onSurface, fontSize = 12.sp)
+                                Text("细描边层", color = colors.onSurface, fontSize = 12.sp)
                             }
                         }
                     }
@@ -179,76 +198,65 @@ fun AppearanceScreen(
 
             // Section 1: Light / Dark / System / Auto-by-Background Mode
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("浅色 / 深色模式", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-                        ThemeMode.entries.forEach { mode ->
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "浅色 / 深色模式")
+                    RaylineGroupedSurface {
+                        ThemeMode.entries.forEachIndexed { idx, mode ->
                             val selected = settings.themeMode == mode
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (selected) colors.primaryContainer.copy(alpha = 0.55f)
-                                        else colors.surfaceVariant
-                                    )
+                                    .background(if (selected) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
                                     .clickable { onSelectThemeMode(mode) }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(
                                     selected = selected,
                                     onClick = { onSelectThemeMode(mode) }
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(RaylineSpace.s1))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(mode.displayName, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-                                    Text(mode.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    Text(
+                                        text = mode.displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = colors.onSurface
+                                    )
+                                    Text(
+                                        text = mode.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant
+                                    )
                                 }
+                            }
+                            if (idx < ThemeMode.entries.lastIndex) {
+                                RaylineListDivider(startIndent = 52.dp)
                             }
                         }
                     }
                 }
             }
 
-            // Section 2: Custom Background + Palette Extraction + Light/Dark Optimization Sliders
+            // Section 2: Custom Background + Palette Extraction + Readability Sliders
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Wallpaper, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("自定义背景与智能取色", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "自定义背景与智能取色")
+                    RaylineSurfaceCard {
                         Text(
-                            "选中任意图片作为背景后，会自动复制到应用内部安全保存（整理移动原图也不会失效），同时分析明暗度优化浅深模式并提取主题色。",
+                            text = "选中任意图片作为背景后，会自动复制到应用内部安全保存（整理移动原图也不会失效），同时分析明暗度并提取主题色。",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
                             Button(
                                 enabled = !isImportingBackground,
                                 onClick = onPickBackgroundImage,
+                                shape = RaylineRadius.card,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 if (isImportingBackground) {
@@ -257,43 +265,50 @@ fun AppearanceScreen(
                                         strokeWidth = 2.dp,
                                         color = colors.onPrimary
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(RaylineSpace.s2))
                                     Text("提取主题色中…")
                                 } else {
                                     Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
                                     Text(if (visual.hasCustomBackground) "更换背景图片" else "选择背景图片")
                                 }
                             }
                             if (visual.hasCustomBackground) {
-                                OutlinedButton(onClick = onClearBackground) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = RoseDanger, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("恢复纯色", color = RoseDanger)
+                                OutlinedButton(
+                                    onClick = onClearBackground,
+                                    shape = RaylineRadius.card,
+                                    border = BorderStroke(0.85.dp, RoseDanger.copy(alpha = 0.45f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RoseDanger)
+                                ) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                                    Text("恢复纯色")
                                 }
                             }
                         }
 
-                        // Extracted Swatches from Custom Background
                         if (visual.hasCustomBackground && settings.backgroundExtractedColors.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            RaylineListDivider(startIndent = 0.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
+                                ) {
                                     Icon(
-                                        Icons.Rounded.AutoAwesome,
+                                        imageVector = Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
                                         tint = colors.primary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        "从背景提取的主题色（点选切换）",
+                                        text = "从背景提取的主题色（点选切换）",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.onSurface
                                     )
                                 }
                                 FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2),
+                                    verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                                 ) {
                                     settings.backgroundExtractedColors.forEach { hex ->
                                         val isSelected = settings.useBackgroundAccent && settings.accentColorHex == hex
@@ -307,9 +322,8 @@ fun AppearanceScreen(
                             }
                         }
 
-                        // Background Readability Sliders (Scrim, Blur, Card Opacity)
                         if (visual.hasCustomBackground) {
-                            Spacer(modifier = Modifier.height(2.dp))
+                            RaylineListDivider(startIndent = 0.dp)
                             SliderSettingRow(
                                 label = "背景遮罩强度（${if (visual.isDark) "深色压暗" else "浅色柔光"}）",
                                 valueText = "${(settings.backgroundScrimAlpha * 100).roundToInt()}%",
@@ -318,14 +332,14 @@ fun AppearanceScreen(
                                 onValueChange = onSetScrimAlpha
                             )
                             SliderSettingRow(
-                                label = "背景模糊柔化（Android 12+ 实时高斯模糊）",
+                                label = "背景模糊柔化（Android 12+ 高斯模糊）",
                                 valueText = "${settings.backgroundBlurDp.roundToInt()} dp",
                                 value = settings.backgroundBlurDp,
                                 valueRange = 0f..24f,
                                 onValueChange = onSetBlurDp
                             )
                             SliderSettingRow(
-                                label = "卡片不透明度（毛玻璃通透感调节）",
+                                label = "卡片不透明度（通透感调节）",
                                 valueText = "${(settings.cardOpacity * 100).roundToInt()}%",
                                 value = settings.cardOpacity,
                                 valueRange = 0.55f..1.0f,
@@ -338,55 +352,46 @@ fun AppearanceScreen(
 
             // Section 3: Curated Accent Presets
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("精选预设配色", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-                        }
-
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(
+                        title = "精选预设配色",
+                        countText = "${ThemePresets.all.size} 款"
+                    )
+                    RaylineSurfaceCard {
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2),
+                            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
                             ThemePresets.all.forEach { preset ->
                                 val selected = !settings.useBackgroundAccent && settings.accentColorHex == preset.colorHex
                                 Row(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RaylineRadius.card)
                                         .background(
-                                            if (selected) colors.primaryContainer
-                                            else colors.surfaceVariant
+                                            if (selected) colors.primary.copy(alpha = 0.12f)
+                                            else colors.surfaceVariant.copy(alpha = 0.5f)
                                         )
                                         .border(
-                                            width = if (selected) 1.5.dp else 0.dp,
-                                            color = if (selected) colors.primary else Color.Transparent,
-                                            shape = RoundedCornerShape(12.dp)
+                                            width = if (selected) 1.25.dp else 0.85.dp,
+                                            color = if (selected) colors.primary else hairline,
+                                            shape = RaylineRadius.card
                                         )
                                         .clickable { onSelectAccentColor(preset.colorHex, false) }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(18.dp)
+                                            .size(16.dp)
                                             .clip(CircleShape)
                                             .background(Color(preset.colorHex))
                                     )
                                     Text(
                                         text = preset.name,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) colors.onPrimaryContainer else colors.onSurface
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) colors.primary else colors.onSurface
                                     )
                                 }
                             }
@@ -395,7 +400,7 @@ fun AppearanceScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item { Spacer(modifier = Modifier.height(RaylineSpace.s6)) }
         }
     }
 }
@@ -409,10 +414,10 @@ private fun ColorSwatchCircle(
     val ringColor = MaterialTheme.colorScheme.onSurface
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(38.dp)
             .clip(CircleShape)
             .background(color)
-            .then(if (selected) Modifier.border(2.5.dp, ringColor, CircleShape) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, ringColor, CircleShape) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -421,7 +426,7 @@ private fun ColorSwatchCircle(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = "已选中",
                 tint = Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -439,10 +444,16 @@ private fun SliderSettingRow(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
-            Text(valueText, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
+                color = colors.primary
+            )
         }
         Slider(
             value = value,

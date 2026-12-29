@@ -1,6 +1,8 @@
 package com.mediasieve.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -45,6 +46,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -54,7 +57,15 @@ import com.mediasieve.app.data.model.MediaItem
 import com.mediasieve.app.data.model.MediaType
 import com.mediasieve.app.data.model.TrashEntry
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSectionHeader
+import com.mediasieve.app.ui.theme.RaylineSize
+import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RaylineSurfaceCard
+import com.mediasieve.app.ui.theme.RaylineTonalIconBox
+import com.mediasieve.app.ui.theme.RaylineTopBarDivider
 import com.mediasieve.app.ui.theme.RoseDanger
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +82,7 @@ fun TrashScreen(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val visual = LocalAppVisualContext.current
+    val hairline = raylineHairlineColor()
 
     var showEmptyConfirm by remember { mutableStateOf(false) }
     var pendingSingleDelete by remember { mutableStateOf<TrashEntry?>(null) }
@@ -80,6 +92,7 @@ fun TrashScreen(
     if (showEmptyConfirm) {
         AlertDialog(
             onDismissRequest = { showEmptyConfirm = false },
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = { Text("彻底清空回收站？") },
             text = {
@@ -90,6 +103,7 @@ fun TrashScreen(
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
+                    shape = RaylineRadius.card,
                     onClick = {
                         showEmptyConfirm = false
                         onEmptyTrash()
@@ -105,12 +119,14 @@ fun TrashScreen(
     pendingSingleDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingSingleDelete = null },
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = { Text("彻底删除此文件？") },
             text = { Text("「${item.fileName}」(${MediaItem.formatFileSize(item.sizeBytes)}) 将被永久删除且无法恢复。") },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
+                    shape = RaylineRadius.card,
                     onClick = {
                         onDeletePermanently(item)
                         pendingSingleDelete = null
@@ -126,39 +142,43 @@ fun TrashScreen(
     Scaffold(
         containerColor = visual.scaffoldContainerColor(),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                title = {
-                    Column {
-                        Text("待删除回收站", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            if (entries.isEmpty()) "回收站为空"
-                            else "${entries.size} 个文件 · 可释放 ${MediaItem.formatFileSize(totalBytes)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    if (entries.isNotEmpty()) {
-                        TextButton(onClick = onRestoreAll) {
-                            Text("全部还原", color = colors.primary)
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
                         }
-                        IconButton(onClick = { showEmptyConfirm = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteSweep,
-                                contentDescription = "清空回收站",
-                                tint = RoseDanger
+                    },
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("待删除回收站", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = if (entries.isEmpty()) "回收站为空"
+                                else "${entries.size} 项 · 可释放 ${MediaItem.formatFileSize(totalBytes)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.onSurfaceVariant
                             )
                         }
+                    },
+                    actions = {
+                        if (entries.isNotEmpty()) {
+                            TextButton(onClick = onRestoreAll) {
+                                Text("全部还原", color = colors.primary)
+                            }
+                            IconButton(onClick = { showEmptyConfirm = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteSweep,
+                                    contentDescription = "清空回收站",
+                                    tint = RoseDanger
+                                )
+                            }
+                        }
                     }
-                }
-            )
+                )
+                RaylineTopBarDivider()
+            }
         }
     ) { padding ->
         if (entries.isEmpty()) {
@@ -170,19 +190,21 @@ fun TrashScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3),
+                    modifier = Modifier.padding(RaylineSpace.s8)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteSweep,
-                        contentDescription = null,
+                    RaylineTonalIconBox(
+                        icon = Icons.Rounded.DeleteSweep,
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(48.dp)
+                        size = 52.dp,
+                        iconSize = 26.dp
                     )
                     Text("回收站空空如也", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "整理时标记删除的文件会先暂存于此（含 .nomedia 隐藏）",
+                        text = "整理时标记删除的文件会先暂存于此（含 .nomedia 隐藏），随时可一键还原。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -191,118 +213,134 @@ fun TrashScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
             ) {
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = RaylineSpace.s1),
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                     ) {
                         OutlinedButton(
                             onClick = onRestoreAll,
+                            shape = RaylineRadius.card,
+                            border = BorderStroke(0.85.dp, hairline),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
                             Text("全部还原")
                         }
                         Button(
                             onClick = { showEmptyConfirm = true },
+                            shape = RaylineRadius.card,
                             colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("清空释放 ${MediaItem.formatFileSize(totalBytes)}")
+                            Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
+                            Text("清空释放 ${MediaItem.formatFileSize(totalBytes)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
 
+                item {
+                    RaylineSectionHeader(
+                        title = "暂存待删文件",
+                        countText = "${entries.size} 项"
+                    )
+                }
+
                 items(entries, key = { it.id }) { entry ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface)
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(58.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surfaceVariant),
-                            contentAlignment = Alignment.Center
+                    RaylineSurfaceCard(contentPadding = RaylineSpace.s3) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(File(entry.trashPath))
-                                    .size(200)
-                                    .apply {
-                                        if (entry.mediaType == MediaType.VIDEO) videoFrameMillis(500L)
-                                    }
-                                    .build(),
-                                contentDescription = entry.fileName,
-                                contentScale = ContentScale.Crop,
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(if (discreetMode) Modifier.blur(20.dp) else Modifier)
-                            )
-                            if (discreetMode) {
-                                Box(
+                                    .size(56.dp)
+                                    .clip(RaylineRadius.card)
+                                    .background(colors.surfaceVariant)
+                                    .border(0.75.dp, hairline, RaylineRadius.card),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(File(entry.trashPath))
+                                        .size(200)
+                                        .apply {
+                                            if (entry.mediaType == MediaType.VIDEO) videoFrameMillis(500L)
+                                        }
+                                        .build(),
+                                    contentDescription = entry.fileName,
+                                    contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(colors.surfaceVariant.copy(alpha = 0.94f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.VisibilityOff,
-                                        contentDescription = null,
-                                        tint = colors.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                        .then(if (discreetMode) Modifier.blur(20.dp) else Modifier)
+                                )
+                                if (discreetMode) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(colors.surfaceVariant.copy(alpha = 0.94f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.VisibilityOff,
+                                            contentDescription = null,
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(RaylineSpace.s3))
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.fileName,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "原位置：${File(entry.originalPath).parent ?: entry.originalPath}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${entry.mediaType.displayName} · ${MediaItem.formatFileSize(entry.sizeBytes)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = RoseDanger
-                            )
-                        }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = entry.fileName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "原位置：${File(entry.originalPath).parent ?: entry.originalPath}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${entry.mediaType.displayName} · ${MediaItem.formatFileSize(entry.sizeBytes)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = RoseDanger
+                                )
+                            }
 
-                        IconButton(onClick = { onRestore(entry) }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Restore,
-                                contentDescription = "还原",
-                                tint = colors.primary
-                            )
-                        }
-                        IconButton(onClick = { pendingSingleDelete = entry }) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteForever,
-                                contentDescription = "永久删除",
-                                tint = RoseDanger
-                            )
+                            IconButton(onClick = { onRestore(entry) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Restore,
+                                    contentDescription = "还原",
+                                    tint = colors.primary
+                                )
+                            }
+                            IconButton(onClick = { pendingSingleDelete = entry }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteForever,
+                                    contentDescription = "永久删除",
+                                    tint = RoseDanger
+                                )
+                            }
                         }
                     }
                 }

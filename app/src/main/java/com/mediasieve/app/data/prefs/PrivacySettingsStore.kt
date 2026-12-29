@@ -77,6 +77,25 @@ data class AppSettings(
 
 class PrivacySettingsStore(private val context: Context) {
 
+    companion object {
+        private const val SYNC_PREFS_NAME = "rayline_sync_flags"
+        private const val KEY_SYNC_FLAG_SECURE = "flag_secure_enabled"
+
+        fun readFlagSecureSync(context: Context): Boolean {
+            return context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_SYNC_FLAG_SECURE, false)
+        }
+
+        fun writeFlagSecureSync(context: Context, enabled: Boolean) {
+            context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_SYNC_FLAG_SECURE, enabled)
+                .apply()
+        }
+    }
+
     private object Keys {
         val PIN_SALT = stringPreferencesKey("pin_salt")
         val PIN_HASH = stringPreferencesKey("pin_hash")
@@ -122,6 +141,10 @@ class PrivacySettingsStore(private val context: Context) {
         val extractedRaw = prefs[Keys.BACKGROUND_EXTRACTED_COLORS].orEmpty()
         val extractedList = extractedRaw.split(",")
             .mapNotNull { token -> token.trim().toLongOrNull(16) }
+        val flagSecure = prefs[Keys.FLAG_SECURE_ENABLED] ?: false
+        if (readFlagSecureSync(context) != flagSecure) {
+            writeFlagSecureSync(context, flagSecure)
+        }
 
         AppSettings(
             hasPin = salt.isNotBlank() && hash.isNotBlank(),
@@ -136,7 +159,7 @@ class PrivacySettingsStore(private val context: Context) {
             securityAnswerHash = prefs[Keys.SECURITY_ANSWER_HASH].orEmpty(),
             recoveryCodeSalt = prefs[Keys.RECOVERY_CODE_SALT].orEmpty(),
             recoveryCodeHash = prefs[Keys.RECOVERY_CODE_HASH].orEmpty(),
-            flagSecureEnabled = prefs[Keys.FLAG_SECURE_ENABLED] ?: false,
+            flagSecureEnabled = flagSecure,
             defaultDiscreetBlur = prefs[Keys.DEFAULT_DISCREET_BLUR] ?: false,
             disguisePrivateNames = prefs[Keys.DISGUISE_PRIVATE_NAMES] ?: true,
             hidePrivateInDiscreet = prefs[Keys.HIDE_PRIVATE_IN_DISCREET] ?: false,
@@ -234,6 +257,7 @@ class PrivacySettingsStore(private val context: Context) {
     }
 
     suspend fun setFlagSecureEnabled(enabled: Boolean) {
+        writeFlagSecureSync(context, enabled)
         context.settingsDataStore.edit { it[Keys.FLAG_SECURE_ENABLED] = enabled }
     }
 

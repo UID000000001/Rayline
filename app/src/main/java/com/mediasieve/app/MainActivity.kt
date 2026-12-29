@@ -49,8 +49,10 @@ import com.mediasieve.app.ui.screens.OrganizerGridScreen
 import com.mediasieve.app.ui.screens.PrivacySettingsScreen
 import com.mediasieve.app.ui.screens.TrashScreen
 import com.mediasieve.app.ui.screens.TriageScreen
+import com.mediasieve.app.data.prefs.PrivacySettingsStore
 import com.mediasieve.app.ui.theme.GlobalBackgroundCanvas
 import com.mediasieve.app.ui.theme.MediaSieveTheme
+import com.mediasieve.app.ui.theme.RaylinePrivacyCurtain
 import com.mediasieve.app.ui.viewmodel.MainViewModel
 
 private object Routes {
@@ -69,6 +71,10 @@ class MainActivity : FragmentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    private var appliedFlagSecure: Boolean = false
+    private var activeFlagSecure: Boolean = false
+    private var showRecentsPrivacyCurtain by mutableStateOf(false)
+
     private val legacyStorageLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -83,8 +89,38 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun applyScreenSecurity(enabled: Boolean) {
+        if (enabled) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!enabled)
+        }
+        runCatching {
+            if (window.decorView.isAttachedToWindow) {
+                windowManager.updateViewLayout(window.decorView, window.attributes)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Apply FLAG_SECURE & Recents blocking BEFORE setContent so SurfaceFlinger creates a SECURE surface from frame 0
+        val initialSecure = PrivacySettingsStore.readFlagSecureSync(this)
+        appliedFlagSecure = initialSecure
+        activeFlagSecure = initialSecure
+        applyScreenSecurity(initialSecure)
+
+        if (savedInstanceState == null) {
+            viewModel.onActivityFreshCreate()
+        }
+
         enableEdgeToEdge()
 
         setContent {
@@ -98,13 +134,27 @@ class MainActivity : FragmentActivity() {
                     SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                // Re-assert screen security after edge-to-edge window attribute updates
+                applyScreenSecurity(activeFlagSecure)
             }
 
-            LaunchedEffect(settings.flagSecureEnabled) {
-                if (settings.flagSecureEnabled) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            LaunchedEffect(settings.flagSecureEnabled, settings.legalConsentAcceptedVersion) {
+                // Wait until DataStore emits real settings (legalConsentAcceptedVersion >= 0)
+                if (settings.legalConsentAcceptedVersion < 0) return@LaunchedEffect
+                val targetSecure = settings.flagSecureEnabled
+                activeFlagSecure = targetSecure
+                PrivacySettingsStore.writeFlagSecureSync(this@MainActivity, targetSecure)
+                if (targetSecure != appliedFlagSecure) {
+                    appliedFlagSecure = targetSecure
+                    applyScreenSecurity(targetSecure)
+                    // Rebuild window SurfaceControl so OEM ROMs (MIUI/HyperOS/ColorOS) enforce FLAG_SECURE immediately
+                    window.decorView.post {
+                        if (!isFinishing && !isDestroyed) {
+                            recreate()
+                        }
+                    }
                 } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    applyScreenSecurity(targetSecure)
                 }
             }
 
@@ -112,27 +162,49 @@ class MainActivity : FragmentActivity() {
                 settings = settings,
                 onResolvedDarkMode = { resolvedDark = it }
             ) {
-                GlobalBackgroundCanvas {
-                    MediaSieveRoot(
-                        viewModel = viewModel,
-                        canUseBiometrics = canAuthenticateBiometrically(),
-                        deviceHasLockScreen = isDeviceSecure(),
-                        onRequestStoragePermission = { requestStorageAccess() },
-                        onPickBackgroundImage = {
-                            backgroundImagePicker.launch(arrayOf("image/*"))
-                        },
-                        onOpenExternalUrl = { url -> openExternalUrl(url) },
-                        onTriggerBiometric = { title -> showBiometricPrompt(title) },
-                        onTriggerDeviceCredentialRecovery = { showDeviceCredentialRecoveryPrompt() },
-                        onExitApp = { finishAffinity() }
-                    )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    GlobalBackgroundCanvas {
+                        MediaSieveRoot(
+                            viewModel = viewModel,
+                            canUseBiometrics = canAuthenticateBiometrically(),
+                            deviceHasLockScreen = isDeviceSecure(),
+                            onRequestStoragePermission = { requestStorageAccess() },
+                            onPickBackgroundImage = {
+                                backgroundImagePicker.launch(arrayOf("image/*"))
+                            },
+                            onOpenExternalUrl = { url -> openExternalUrl(url) },
+                            onTriggerBiometric = { title -> showBiometricPrompt(title) },
+                            onTriggerDeviceCredentialRecovery = { showDeviceCredentialRecoveryPrompt() },
+                            onExitApp = { finishAffinity() }
+                        )
+                    }
+
+                    if (showRecentsPrivacyCurtain && settings.flagSecureEnabled) {
+                        RaylinePrivacyCurtain()
+                    }
                 }
             }
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (activeFlagSecure && !isFinishing && !isChangingConfigurations) {
+            showRecentsPrivacyCurtain = true
+        }
+    }
+
+    override fun onPause() {
+        if (activeFlagSecure && !isFinishing && !isChangingConfigurations) {
+            showRecentsPrivacyCurtain = true
+        }
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        showRecentsPrivacyCurtain = false
+        applyScreenSecurity(activeFlagSecure)
         viewModel.refreshStoragePermission()
     }
 

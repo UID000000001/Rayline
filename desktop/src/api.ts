@@ -123,7 +123,7 @@ export const api = {
   async bootstrap(): Promise<AppBootstrap> {
     if (!isTauriRuntime()) {
       return {
-        version: "1.5.1",
+        version: "1.5.2",
         mediaBaseUrl: "",
         mediaToken: "",
         settings: {
@@ -448,7 +448,7 @@ export const api = {
 
   async checkForUpdates(): Promise<UpdateCheckResult> {
     if (!isTauriRuntime()) {
-      return { status: "UP_TO_DATE", currentVersion: "1.5.1", latestTag: "v1.5.1" };
+      return { status: "UP_TO_DATE", currentVersion: "1.5.2", latestTag: "v1.5.2" };
     }
     return invoke<UpdateCheckResult>("check_for_updates");
   },

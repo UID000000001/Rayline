@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +40,11 @@ import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import com.mediasieve.app.data.model.MediaItem
 import com.mediasieve.app.data.model.MediaType
+import com.mediasieve.app.ui.theme.AmberAccent
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RoseDanger
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 import java.io.File
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -56,18 +61,17 @@ fun MediaGridTile(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val bucketColor = Color(item.smartBucket.colorHex)
+    val restBorder = raylineHairlineColor()
 
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.surfaceVariant)
-            .then(
-                if (isSelected) {
-                    Modifier.border(2.5.dp, colors.primary, RoundedCornerShape(10.dp))
-                } else {
-                    Modifier
-                }
+            .clip(RaylineRadius.card)
+            .background(Color(0xFF0E1014))
+            .border(
+                width = if (isSelected) 2.25.dp else 0.75.dp,
+                color = if (isSelected) colors.primary else restBorder,
+                shape = RaylineRadius.card
             )
             .combinedClickable(
                 onClick = onClick,
@@ -92,6 +96,26 @@ fun MediaGridTile(
                 .then(if (discreetMode) Modifier.blur(26.dp) else Modifier)
         )
 
+        // Centered subtle play disc for video items (clean cinema cue)
+        if (item.mediaType == MediaType.VIDEO && !discreetMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x990D0E12))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "视频",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
         // Anti-embarrassment opaque frosted privacy cover (protects API 26-30 as well)
         if (discreetMode) {
             Box(
@@ -100,26 +124,35 @@ fun MediaGridTile(
                     .background(colors.surfaceVariant.copy(alpha = 0.94f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.VisibilityOff,
-                    contentDescription = "隐私遮罩",
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.surface.copy(alpha = 0.85f))
+                        .border(0.75.dp, restBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = "隐私遮罩",
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
-        // Subtle bottom gradient for badge legibility over photos
+        // Quiet bottom gradient scrim for crisp legibility over bright or dark artwork
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, Color(0xCC0A0D14))
+                        listOf(Color.Transparent, Color(0xD90A0B0F))
                     )
                 )
-                .padding(horizontal = 6.dp, vertical = 5.dp)
+                .padding(horizontal = RaylineSpace.s1_5, vertical = 5.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -128,18 +161,18 @@ fun MediaGridTile(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1),
                     modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(5.dp)
                             .clip(CircleShape)
                             .background(bucketColor)
                     )
                     Text(
                         text = item.smartBucket.shortName,
-                        color = Color(0xFFF1F5F9),
+                        color = Color(0xFFF3F4F6),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -149,62 +182,70 @@ fun MediaGridTile(
 
                 when (item.mediaType) {
                     MediaType.VIDEO -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        Text(
+                            text = item.formattedDuration.ifEmpty { "视频" },
+                            color = Color(0xFFF3F4F6),
+                            fontSize = 9.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xB3000000))
+                                .clip(RaylineRadius.chip)
+                                .background(Color(0xBF0E1014))
+                                .border(0.5.dp, Color.White.copy(alpha = 0.14f), RaylineRadius.chip)
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(11.dp)
-                            )
-                            Text(
-                                text = item.formattedDuration.ifEmpty { "视频" },
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                        )
                     }
 
                     MediaType.ANIMATED_IMAGE -> {
-                        Text(
-                            text = "GIF",
-                            color = Color(0xFF0F1117),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFFFBBF24))
+                                .clip(RaylineRadius.chip)
+                                .background(Color(0xCC0E1014))
+                                .border(0.5.dp, Color.White.copy(alpha = 0.14f), RaylineRadius.chip)
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
-                        )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(4.dp)
+                                    .clip(CircleShape)
+                                    .background(AmberAccent)
+                            )
+                            Text(
+                                text = "GIF",
+                                color = Color(0xFFFDE68A),
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     MediaType.IMAGE -> {
                         Text(
                             text = item.formattedSize,
-                            color = Color(0xFFE2E8F0),
-                            fontSize = 9.sp
+                            color = Color(0xFFD1D5DB),
+                            fontSize = 9.5.sp,
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                 }
             }
         }
 
-        // Top-left AI indicator pill
+        // Top-left restrained AI / Visual indicator badge
         if (item.aiSignals != null) {
-            val tint = if (item.aiSignals.hasSensitiveHint) Color(0xFFFB7185) else Color(0xFFC4B5FD)
+            val tint = if (item.aiSignals.hasSensitiveHint) RoseDanger else Color(0xFF7DD3FC)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(5.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
-                    .background(Color(0xB30F1117))
-                    .padding(3.dp)
+                    .background(Color(0xCC0E1014))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
@@ -215,7 +256,7 @@ fun MediaGridTile(
             }
         }
 
-        // Top-right selection checkbox
+        // Top-right selection circle
         if (selectionMode || isSelected) {
             Box(
                 modifier = Modifier
@@ -223,10 +264,10 @@ fun MediaGridTile(
                     .padding(6.dp)
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) colors.primary else Color(0x88000000))
+                    .background(if (isSelected) colors.primary else Color(0x990E1014))
                     .border(
                         width = 1.5.dp,
-                        color = if (isSelected) colors.primary else Color.White,
+                        color = if (isSelected) colors.primary else Color.White.copy(alpha = 0.85f),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -236,7 +277,7 @@ fun MediaGridTile(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = "已选中",
                         tint = colors.onPrimary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             }

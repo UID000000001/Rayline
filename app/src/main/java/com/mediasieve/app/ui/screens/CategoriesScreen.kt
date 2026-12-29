@@ -1,9 +1,8 @@
 package com.mediasieve.app.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
@@ -34,10 +32,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,8 +53,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,11 +69,19 @@ import com.mediasieve.app.ui.components.FolderPickerDialog
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.CategoryIcons
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineGroupedSurface
+import com.mediasieve.app.ui.theme.RaylineListDivider
 import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSectionHeader
 import com.mediasieve.app.ui.theme.RaylineSize
 import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RaylineStatusTag
+import com.mediasieve.app.ui.theme.RaylineSurfaceCard
+import com.mediasieve.app.ui.theme.RaylineTonalIconBox
+import com.mediasieve.app.ui.theme.RaylineTopBarDivider
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.VioletSecondary
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -109,6 +112,7 @@ fun CategoriesScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val visual = LocalAppVisualContext.current
+    val hairline = raylineHairlineColor()
     val scope = rememberCoroutineScope()
 
     var editingCategory by remember { mutableStateOf<CategoryTarget?>(null) }
@@ -205,6 +209,7 @@ fun CategoriesScreen(
     pendingMigrationInfo?.let { (cat, newPath, fileCount) ->
         AlertDialog(
             onDismissRequest = { pendingMigrationInfo = null },
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = { Text("旧目标目录已有 $fileCount 个文件") },
             text = {
@@ -218,7 +223,8 @@ fun CategoriesScreen(
                     onClick = {
                         onRebindCategoryFolder(cat, newPath, true)
                         pendingMigrationInfo = null
-                    }
+                    },
+                    shape = RaylineRadius.card
                 ) {
                     Text("一并迁移 ($fileCount 项)")
                 }
@@ -298,6 +304,7 @@ fun CategoriesScreen(
     if (showCleanEmptyConfirm) {
         AlertDialog(
             onDismissRequest = { showCleanEmptyConfirm = false },
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = { Text("清理 ${emptyDefaultCategories.size} 个未使用的空默认分类？") },
             text = {
@@ -309,6 +316,7 @@ fun CategoriesScreen(
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
+                    shape = RaylineRadius.card,
                     onClick = {
                         onRemoveUnusedEmptyDefaults(emptyDefaultCategories.map { it.id })
                         showCleanEmptyConfirm = false
@@ -324,12 +332,14 @@ fun CategoriesScreen(
     pendingDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = { Text("移除分类「${target.name}」？") },
             text = { Text("仅从快捷分类列表中移除，不会删除目标文件夹内已经整理好的任何图片或视频。") },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
+                    shape = RaylineRadius.card,
                     onClick = {
                         onDeleteCategory(target)
                         pendingDelete = null
@@ -345,28 +355,32 @@ fun CategoriesScreen(
     Scaffold(
         containerColor = visual.scaffoldContainerColor(),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        }
+                    },
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("分类目标管理", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = "绑定已有目录 · 批量导入 · 换目录 · .nomedia",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
                     }
-                },
-                title = {
-                    Column {
-                        Text("分类目标管理", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "支持绑定已有文件夹、批量导入子目录、换目录与 .nomedia",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                }
-            )
+                )
+                RaylineTopBarDivider()
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
+                shape = RaylineRadius.sheet,
                 containerColor = colors.primary,
                 contentColor = colors.onPrimary
             ) {
@@ -383,26 +397,16 @@ fun CategoriesScreen(
         ) {
             // Quick Import & Existing-Folder Management Panel
             item(key = "existing_folder_hub") {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RaylineRadius.sheet
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(RaylineSpace.s4),
-                        verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
-                    ) {
-                        Text(
-                            text = "快速绑定原本已有的文件夹",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurface
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "快速绑定已有文件夹")
+                    RaylineGroupedSurface {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
                             horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
-                            FilledTonalButton(
+                            OutlinedButton(
                                 onClick = {
                                     scope.launch {
                                         albumCandidates = onDiscoverExistingMediaFolders()
@@ -410,42 +414,67 @@ fun CategoriesScreen(
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RaylineRadius.card,
-                                contentPadding = PaddingValues(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2)
+                                border = BorderStroke(0.85.dp, hairline),
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s2)
                             ) {
-                                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                                Icon(
+                                    imageVector = Icons.Rounded.PhotoLibrary,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(RaylineSize.iconSm)
+                                )
                                 Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
-                                Text("导入已有相册", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(
+                                    text = "导入已有相册",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
                             }
-                            FilledTonalButton(
+                            OutlinedButton(
                                 onClick = { showPickParentForSubfolders = true },
                                 modifier = Modifier.weight(1f),
                                 shape = RaylineRadius.card,
-                                contentPadding = PaddingValues(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2)
+                                border = BorderStroke(0.85.dp, hairline),
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s2)
                             ) {
-                                Icon(Icons.Rounded.FolderCopy, contentDescription = null, modifier = Modifier.size(RaylineSize.iconSm))
+                                Icon(
+                                    imageVector = Icons.Rounded.FolderCopy,
+                                    contentDescription = null,
+                                    tint = VioletSecondary,
+                                    modifier = Modifier.size(RaylineSize.iconSm)
+                                )
                                 Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
-                                Text("批量导入子目录", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(
+                                    text = "批量导入子目录",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
                             }
                         }
+
+                        RaylineListDivider()
 
                         // Default root folder for new categories
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RaylineRadius.card)
-                                .background(colors.surfaceVariant)
                                 .clickable { showDefaultRootPicker = true }
-                                .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CreateNewFolder,
-                                contentDescription = null,
+                            RaylineTonalIconBox(
+                                icon = Icons.Rounded.CreateNewFolder,
                                 tint = colors.primary,
-                                modifier = Modifier.size(RaylineSize.iconMd)
+                                size = 36.dp,
+                                iconSize = 18.dp
                             )
-                            Spacer(modifier = Modifier.width(RaylineSpace.s2))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = "新建分类默认总目录",
                                     style = MaterialTheme.typography.labelSmall,
@@ -454,6 +483,7 @@ fun CategoriesScreen(
                                 Text(
                                     text = defaultCategoryRootPath.removePrefix(storageRootPath).ifBlank { defaultCategoryRootPath },
                                     style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
                                     color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -462,14 +492,14 @@ fun CategoriesScreen(
                             if (hasCustomDefaultRoot) {
                                 TextButton(
                                     onClick = { onSetDefaultCategoryRoot("") },
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                    contentPadding = PaddingValues(horizontal = RaylineSpace.s1_5, vertical = 0.dp)
                                 ) {
-                                    Text("恢复默认", fontSize = 11.sp)
+                                    Text("恢复默认", fontSize = 12.sp)
                                 }
                             } else {
                                 Text(
                                     text = "更改",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = colors.primary,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -477,25 +507,44 @@ fun CategoriesScreen(
                         }
 
                         if (emptyDefaultCategories.isNotEmpty()) {
-                            OutlinedButton(
-                                onClick = { showCleanEmptyConfirm = true },
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            RaylineListDivider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showCleanEmptyConfirm = true }
+                                    .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CleaningServices,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
+                                    tint = colors.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "一键清理未使用的空默认分类 (${emptyDefaultCategories.size} 个)",
-                                    fontSize = 12.sp
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "清理",
+                                    fontSize = 12.sp,
+                                    color = RoseDanger,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
                     }
                 }
+            }
+
+            item(key = "categories_header") {
+                RaylineSectionHeader(
+                    title = "已配置分类目标",
+                    countText = "${categories.size} 个"
+                )
             }
 
             itemsIndexed(categories, key = { _, cat -> cat.id }) { index, cat ->
@@ -503,195 +552,171 @@ fun CategoriesScreen(
                 val shownName = cat.effectiveName(discreetMode, disguisePrivateNames)
                 val status = folderStatuses[cat.id]
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                RaylineSurfaceCard(contentPadding = RaylineSpace.s3) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
+                    ) {
+                        RaylineTonalIconBox(
+                            icon = CategoryIcons.resolve(cat.iconKey),
+                            tint = catColor
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
+                            ) {
+                                Text(
+                                    text = shownName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (cat.isPrivate) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = "私密分类",
+                                        tint = RoseDanger,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                cat.gestureDirection?.let { dir ->
+                                    RaylineStatusTag(
+                                        text = "${dir.arrow}${dir.label}",
+                                        tint = VioletSecondary
+                                    )
+                                }
+                                if (status != null) {
+                                    val (badgeText, badgeColor) = when {
+                                        status.exists && status.mediaCount > 0 ->
+                                            "${status.mediaCount} 项" to Color(0xFF10B981)
+                                        status.exists ->
+                                            "空目录" to colors.onSurfaceVariant
+                                        else ->
+                                            "未创建" to AmberAccent
+                                    }
+                                    RaylineStatusTag(text = badgeText, tint = badgeColor)
+                                }
+                            }
+                            Text(
+                                text = cat.targetPath.removePrefix(storageRootPath).ifBlank { cat.targetPath },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    RaylineListDivider(startIndent = 0.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (cat.createNoMedia) ".nomedia 已开启（系统相册隐藏）"
+                            else ".nomedia 关闭（系统相册可见）",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (cat.createNoMedia) colors.primary else colors.onSurfaceVariant
+                        )
+                        Switch(
+                            checked = cat.createNoMedia,
+                            onCheckedChange = { onToggleNoMedia(cat) }
+                        )
+                    }
+
+                    RaylineListDivider(startIndent = 0.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(catColor.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
+                            TextButton(
+                                onClick = { onOpenCategoryFolder(cat) },
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
                             ) {
                                 Icon(
-                                    imageVector = CategoryIcons.resolve(cat.iconKey),
+                                    imageVector = Icons.Rounded.FolderOpen,
                                     contentDescription = null,
-                                    tint = catColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(RaylineSize.iconSm)
                                 )
+                                Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                                Text("查看", fontSize = 12.sp)
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = shownName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (cat.isPrivate) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Lock,
-                                            contentDescription = "私密分类",
-                                            tint = RoseDanger,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                    cat.gestureDirection?.let { dir ->
-                                        Text(
-                                            text = "${dir.arrow}${dir.label}",
-                                            fontSize = 10.sp,
-                                            color = VioletSecondary,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(VioletSecondary.copy(alpha = 0.16f))
-                                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                                        )
-                                    }
-                                    if (status != null) {
-                                        val (badgeText, badgeColor) = when {
-                                            status.exists && status.mediaCount > 0 ->
-                                                "已有 · ${status.mediaCount} 项" to Color(0xFF10B981)
-                                            status.exists ->
-                                                "空目录" to colors.onSurfaceVariant
-                                            else ->
-                                                "未创建" to AmberAccent
-                                        }
-                                        Text(
-                                            text = badgeText,
-                                            fontSize = 10.sp,
-                                            color = badgeColor,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(badgeColor.copy(alpha = 0.15f))
-                                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = cat.targetPath.removePrefix(storageRootPath).ifBlank { cat.targetPath },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            TextButton(
+                                onClick = { rebindingCategory = cat },
+                                contentPadding = PaddingValues(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.DriveFileMove,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(RaylineSize.iconSm)
                                 )
+                                Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                                Text("换目录", fontSize = 12.sp)
                             }
                         }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surfaceVariant)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (cat.createNoMedia) ".nomedia 已开启（系统相册隐藏）"
-                                else ".nomedia 关闭（系统相册可见）",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (cat.createNoMedia) colors.primary else colors.onSurfaceVariant
-                            )
-                            Switch(
-                                checked = cat.createNoMedia,
-                                onCheckedChange = { onToggleNoMedia(cat) }
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(
-                                    onClick = { onOpenCategoryFolder(cat) },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.FolderOpen,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("查看", fontSize = 12.sp)
-                                }
-                                TextButton(
-                                    onClick = { rebindingCategory = cat },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.DriveFileMove,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("换目录", fontSize = 12.sp)
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                enabled = index > 0,
+                                onClick = { onMoveOrder(index, index - 1) },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowUpward,
+                                    contentDescription = "上移",
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    enabled = index > 0,
-                                    onClick = { onMoveOrder(index, index - 1) },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.ArrowUpward,
-                                        contentDescription = "上移",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                IconButton(
-                                    enabled = index < categories.lastIndex,
-                                    onClick = { onMoveOrder(index, index + 1) },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.ArrowDownward,
-                                        contentDescription = "下移",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { editingCategory = cat },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Edit,
-                                        contentDescription = "编辑",
-                                        tint = colors.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { pendingDelete = cat },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.DeleteOutline,
-                                        contentDescription = "删除",
-                                        tint = RoseDanger,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                            IconButton(
+                                enabled = index < categories.lastIndex,
+                                onClick = { onMoveOrder(index, index + 1) },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowDownward,
+                                    contentDescription = "下移",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { editingCategory = cat },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "编辑",
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { pendingDelete = cat },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "删除",
+                                    tint = RoseDanger,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
                     }
                 }
             }
+
             item { Spacer(modifier = Modifier.height(72.dp)) }
         }
     }

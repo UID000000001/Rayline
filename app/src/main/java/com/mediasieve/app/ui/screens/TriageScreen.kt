@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +71,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -92,12 +94,23 @@ import com.mediasieve.app.ui.components.CrossFolderTransferSheet
 import com.mediasieve.app.ui.components.VideoTriagePlayer
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.CategoryIcons
-import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSize
+import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RaylineTonalIconBox
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.VioletSecondary
 import java.io.File
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+
+// Cinema Darkroom Palette (neutral, zero glare, color-accurate regardless of app light/dark theme)
+private val TriageCanvasBg = Color(0xFF090A0D)
+private val TriageChromeBg = Color(0xFF111318)
+private val TriageSlotBg = Color(0xFF1B1E26)
+private val TriageTextPrimary = Color(0xFFF3F4F6)
+private val TriageTextSecondary = Color(0xFF9CA3AF)
+private val TriageHairline = Color(0x1AFFFFFF)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -129,7 +142,6 @@ fun TriageScreen(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val visual = LocalAppVisualContext.current
 
     val safeIndex = if (items.isEmpty()) 0 else currentIndex.coerceIn(0, items.lastIndex)
     val currentItem = items.getOrNull(safeIndex)
@@ -181,124 +193,147 @@ fun TriageScreen(
     }
 
     val effectiveBlur = discreetMode && !isPeeking
-    val rootBg = if (visual.hasCustomBackground) Color.Transparent else colors.background
-    val stageBg = if (visual.isDark) Color(0xCC0A0C12) else Color(0xCCE8EDF5)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(rootBg)
+            .background(TriageCanvasBg)
             .statusBarsPadding()
     ) {
-        // Top HUD Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(visual.topBarContainerColor())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "返回网格",
-                    tint = colors.onSurface
-                )
-            }
+        // Cinema Darkroom Top HUD Bar
+        Column(modifier = Modifier.background(TriageChromeBg)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = RaylineSpace.s1_5, vertical = RaylineSpace.s1_5),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "返回网格",
+                        tint = TriageTextPrimary
+                    )
+                }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (items.isEmpty()) "全部整理完成" else "${safeIndex + 1} / ${items.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface
-                )
-                Text(
-                    text = buildString {
-                        append("本次已整理 $sessionOrganizedCount")
-                        if (isCopyMode) append(" · 复制模式")
-                        if (fourWayGestureMode) append(" · 四向快划")
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.primary
-                )
-            }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        text = if (items.isEmpty()) "全部整理完成" else "${safeIndex + 1} / ${items.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TriageTextPrimary
+                    )
+                    Text(
+                        text = buildString {
+                            append("已整 $sessionOrganizedCount")
+                            if (isCopyMode) append(" · 复制")
+                            if (fourWayGestureMode) append(" · 四向快划")
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = if (fourWayGestureMode) colors.primary else TriageTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-            IconButton(onClick = { onToggleFourWayGesture(!fourWayGestureMode) }) {
-                Icon(
-                    imageVector = Icons.Rounded.Swipe,
-                    contentDescription = "四向手势分类模式",
-                    tint = if (fourWayGestureMode) colors.primary else colors.onSurfaceVariant
-                )
+                IconButton(onClick = { onToggleFourWayGesture(!fourWayGestureMode) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Swipe,
+                        contentDescription = "四向手势分类模式",
+                        tint = if (fourWayGestureMode) colors.primary else TriageTextSecondary,
+                        modifier = Modifier.size(RaylineSize.iconMd)
+                    )
+                }
+                IconButton(onClick = { showMetadataPanel = !showMetadataPanel }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = "文件与AI详情",
+                        tint = if (showMetadataPanel) colors.primary else TriageTextSecondary,
+                        modifier = Modifier.size(RaylineSize.iconMd)
+                    )
+                }
+                IconButton(onClick = onToggleDiscreetMode) {
+                    Icon(
+                        imageVector = if (discreetMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = "防社死模糊",
+                        tint = if (discreetMode) RoseDanger else TriageTextSecondary,
+                        modifier = Modifier.size(RaylineSize.iconMd)
+                    )
+                }
+                IconButton(onClick = onUndoLast) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Undo,
+                        contentDescription = "撤销上一步",
+                        tint = TriageTextPrimary,
+                        modifier = Modifier.size(RaylineSize.iconMd)
+                    )
+                }
             }
-            IconButton(onClick = { showMetadataPanel = !showMetadataPanel }) {
-                Icon(
-                    imageVector = Icons.Rounded.Info,
-                    contentDescription = "文件与AI详情",
-                    tint = if (showMetadataPanel) colors.primary else colors.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = onToggleDiscreetMode) {
-                Icon(
-                    imageVector = if (discreetMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = "防社死模糊",
-                    tint = if (discreetMode) RoseDanger else colors.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = onUndoLast) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Undo,
-                    contentDescription = "撤销上一步",
-                    tint = colors.onSurface
-                )
-            }
+            HorizontalDivider(thickness = 0.75.dp, color = TriageHairline)
         }
 
         if (currentItem == null) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(32.dp)
+                    verticalArrangement = Arrangement.spacedBy(RaylineSpace.s3),
+                    modifier = Modifier.padding(RaylineSpace.s8)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
+                    RaylineTonalIconBox(
+                        icon = Icons.Rounded.CheckCircle,
                         tint = colors.primary,
-                        modifier = Modifier.size(64.dp)
+                        size = 56.dp,
+                        iconSize = 28.dp
                     )
-                    Text("当前列表已全部精分完成！", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "本次已高效整理 $sessionOrganizedCount 个媒体文件",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
+                        text = "当前列表已全部精分完成",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = TriageTextPrimary
                     )
-                    Button(onClick = onBack) { Text("返回目录") }
+                    Text(
+                        text = "本次共整理 $sessionOrganizedCount 个媒体文件",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TriageTextSecondary
+                    )
+                    Button(
+                        onClick = onBack,
+                        shape = RaylineRadius.card
+                    ) {
+                        Text("返回目录")
+                    }
                 }
             }
             return@Column
         }
 
-        // Compact Media Intelligence Header Strip
+        // Compact Media Intelligence Strip
         val bucketColor = Color(currentItem.smartBucket.colorHex)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1_5),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(bucketColor.copy(alpha = 0.18f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .clip(RaylineRadius.chip)
+                    .background(TriageSlotBg)
+                    .border(0.75.dp, TriageHairline, RaylineRadius.chip)
+                    .padding(horizontal = RaylineSpace.s2, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
             ) {
                 Box(
                     modifier = Modifier
@@ -308,9 +343,9 @@ fun TriageScreen(
                 )
                 Text(
                     text = currentItem.smartBucket.displayName,
-                    color = bucketColor,
+                    color = TriageTextPrimary,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
 
@@ -320,65 +355,69 @@ fun TriageScreen(
                         " · ${currentItem.formattedDuration}"
                     } else "",
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurface,
+                fontFamily = FontFamily.Monospace,
+                color = TriageTextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // Collapsible Metadata & AI Details Drawer
+        // Collapsible Metadata & AI Details Panel
         AnimatedVisibility(visible = showMetadataPanel) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surface)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1)
+                    .clip(RaylineRadius.sheet)
+                    .background(TriageChromeBg)
+                    .border(0.85.dp, TriageHairline, RaylineRadius.sheet)
+                    .padding(RaylineSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
             ) {
                 Text(
                     text = currentItem.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
+                    color = TriageTextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "智能判定依据：${currentItem.bucketReason}",
+                    text = "判定依据：${currentItem.bucketReason}",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.primary
                 )
                 if (currentItem.cameraModel != null || currentItem.exifDate != null) {
                     Text(
-                        text = "相机 EXIF：${currentItem.cameraModel ?: "未知"}  ${currentItem.exifDate ?: ""}",
+                        text = "EXIF：${currentItem.cameraModel ?: "未知"}  ${currentItem.exifDate ?: ""}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
+                        fontFamily = FontFamily.Monospace,
+                        color = TriageTextSecondary
                     )
                 }
                 val ai = currentItem.aiSignals
                 if (ai != null && ai.summaryChips.isNotEmpty()) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5),
+                        verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1)
                     ) {
                         ai.summaryChips.forEach { chip ->
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(VioletSecondary.copy(alpha = 0.16f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    .clip(RaylineRadius.chip)
+                                    .background(VioletSecondary.copy(alpha = 0.18f))
+                                    .border(0.75.dp, VioletSecondary.copy(alpha = 0.35f), RaylineRadius.chip)
+                                    .padding(horizontal = RaylineSpace.s1_5, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    Icons.Rounded.AutoAwesome,
+                                    imageVector = Icons.Rounded.AutoAwesome,
                                     contentDescription = null,
                                     tint = VioletSecondary,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text(chip, fontSize = 11.sp, color = VioletSecondary)
+                                Text(chip, fontSize = 11.sp, color = TriageTextPrimary)
                             }
                         }
                     }
@@ -409,9 +448,10 @@ fun TriageScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(stageBg)
+                .padding(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
+                .clip(RaylineRadius.card)
+                .background(Color.Black)
+                .border(0.75.dp, TriageHairline, RaylineRadius.card)
                 .onSizeChanged { stageSize = it }
                 // Double-tap to zoom in (centered around tap point) or reset to 1x
                 .pointerInput(currentItem.path) {
@@ -619,7 +659,7 @@ fun TriageScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(if (isPeeking) Color.Transparent else colors.surface.copy(alpha = 0.96f))
+                        .background(if (isPeeking) Color.Transparent else Color(0xF20B0D12))
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
@@ -634,23 +674,23 @@ fun TriageScreen(
                     if (!isPeeking) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VisibilityOff,
-                                contentDescription = null,
+                            RaylineTonalIconBox(
+                                icon = Icons.Rounded.VisibilityOff,
                                 tint = RoseDanger,
-                                modifier = Modifier.size(36.dp)
+                                size = 48.dp,
+                                iconSize = 24.dp
                             )
                             Text(
-                                "防社死模糊已开启",
+                                text = "防社死模糊已开启",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSurface
+                                color = TriageTextPrimary
                             )
                             Text(
-                                "按住画面即可临时预览 · 松手立即隐藏",
+                                text = "按住画面即可临时预览 · 松手立即隐藏",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
+                                color = TriageTextSecondary
                             )
                         }
                     }
@@ -664,7 +704,7 @@ fun TriageScreen(
                         color = Color(cat.colorHex),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = 10.dp)
+                            .padding(top = RaylineSpace.s2)
                     )
                 }
                 gestureMap[SwipeDirection.LEFT]?.let { cat ->
@@ -673,7 +713,7 @@ fun TriageScreen(
                         color = Color(cat.colorHex),
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 10.dp)
+                            .padding(start = RaylineSpace.s2)
                     )
                 }
                 gestureMap[SwipeDirection.RIGHT]?.let { cat ->
@@ -682,7 +722,7 @@ fun TriageScreen(
                         color = Color(cat.colorHex),
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = 10.dp)
+                            .padding(end = RaylineSpace.s2)
                     )
                 }
                 val downLabel = gestureMap[SwipeDirection.DOWN]?.effectiveName(discreetMode, disguisePrivateNames)
@@ -693,7 +733,7 @@ fun TriageScreen(
                     color = downColor,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 10.dp)
+                        .padding(bottom = RaylineSpace.s2)
                 )
             }
 
@@ -703,7 +743,7 @@ fun TriageScreen(
                     when {
                         bound != null -> "${activeSwipeDirection.arrow} 松手归类到「${bound.effectiveName(discreetMode, disguisePrivateNames)}」" to Color(bound.colorHex)
                         activeSwipeDirection == SwipeDirection.DOWN -> "↓ 松手移入回收站" to RoseDanger
-                        else -> "${activeSwipeDirection.label}未绑定分类" to colors.onSurfaceVariant
+                        else -> "${activeSwipeDirection.label}未绑定分类" to TriageTextSecondary
                     }
                 } else {
                     when (activeSwipeDirection) {
@@ -716,120 +756,130 @@ fun TriageScreen(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 24.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .padding(top = RaylineSpace.s5)
+                        .clip(RaylineRadius.card)
                         .background(badgeColor.copy(alpha = 0.94f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s2)
                 ) {
                     Text(
                         text = badgeText,
                         color = Color.White,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
                     )
                 }
             }
         }
 
-        // Bottom Ergonomic Quick-Classify Dock
+        // Bottom Darkroom Quick-Classify Dock
         Surface(
-            color = colors.surface.copy(alpha = 0.95f),
-            tonalElevation = 6.dp
+            color = TriageChromeBg,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .navigationBarsPadding()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                HorizontalDivider(thickness = 0.75.dp, color = TriageHairline)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s2),
+                    verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                 ) {
-                    QuickNavChip(
-                        label = "上一项",
-                        icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        enabled = safeIndex > 0,
-                        onClick = { onIndexChange(safeIndex - 1) }
-                    )
-
                     Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.primaryContainer)
-                            .clickable { showCrossFolderSheet = true }
-                            .padding(vertical = 9.dp, horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.DriveFileMove,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(16.dp)
+                        QuickNavChip(
+                            label = "上一项",
+                            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            enabled = safeIndex > 0,
+                            onClick = { onIndexChange(safeIndex - 1) }
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "跨目录",
-                            color = colors.onPrimaryContainer,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            maxLines = 1
+
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RaylineRadius.card)
+                                .background(colors.primary.copy(alpha = 0.16f))
+                                .border(0.85.dp, colors.primary.copy(alpha = 0.42f), RaylineRadius.card)
+                                .clickable { showCrossFolderSheet = true }
+                                .padding(vertical = 9.dp, horizontal = RaylineSpace.s2),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.DriveFileMove,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                            Text(
+                                text = "跨目录",
+                                color = TriageTextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RaylineRadius.card)
+                                .background(RoseDanger.copy(alpha = 0.14f))
+                                .border(0.85.dp, RoseDanger.copy(alpha = 0.40f), RaylineRadius.card)
+                                .clickable { onTrashItem(currentItem) }
+                                .padding(vertical = 9.dp, horizontal = RaylineSpace.s2),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                tint = RoseDanger,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(RaylineSpace.s1))
+                            Text(
+                                text = "回收站",
+                                color = RoseDanger,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                        }
+
+                        QuickNavChip(
+                            label = "跳过",
+                            icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            enabled = safeIndex < items.lastIndex,
+                            onClick = { onIndexChange(safeIndex + 1) }
                         )
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(RoseDanger.copy(alpha = 0.16f))
-                            .clickable { onTrashItem(currentItem) }
-                            .padding(vertical = 9.dp, horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            tint = RoseDanger,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "回收站",
-                            color = RoseDanger,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            maxLines = 1
-                        )
-                    }
+                    val firstRow = categories.take((categories.size + 1) / 2)
+                    val secondRow = categories.drop((categories.size + 1) / 2)
 
-                    QuickNavChip(
-                        label = "跳过",
-                        icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        enabled = safeIndex < items.lastIndex,
-                        onClick = { onIndexChange(safeIndex + 1) }
-                    )
-                }
-
-                val firstRow = categories.take((categories.size + 1) / 2)
-                val secondRow = categories.drop((categories.size + 1) / 2)
-
-                CategoryDockRow(
-                    categories = firstRow,
-                    discreetMode = discreetMode,
-                    disguisePrivateNames = disguisePrivateNames,
-                    onClick = { cat -> onClassifyItem(currentItem, cat) }
-                )
-                if (secondRow.isNotEmpty()) {
                     CategoryDockRow(
-                        categories = secondRow,
+                        categories = firstRow,
                         discreetMode = discreetMode,
                         disguisePrivateNames = disguisePrivateNames,
                         onClick = { cat -> onClassifyItem(currentItem, cat) }
                     )
+                    if (secondRow.isNotEmpty()) {
+                        CategoryDockRow(
+                            categories = secondRow,
+                            discreetMode = discreetMode,
+                            disguisePrivateNames = disguisePrivateNames,
+                            onClick = { cat -> onClassifyItem(currentItem, cat) }
+                        )
+                    }
                 }
             }
         }
@@ -843,35 +893,40 @@ private fun CategoryDockRow(
     disguisePrivateNames: Boolean,
     onClick: (CategoryTarget) -> Unit
 ) {
-    val scheme = MaterialTheme.colorScheme
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp)
+        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2),
+        contentPadding = PaddingValues(horizontal = 1.dp)
     ) {
         items(categories, key = { it.id }) { cat ->
             val catColor = Color(cat.colorHex)
             val label = cat.effectiveName(discreetMode, disguisePrivateNames)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(catColor.copy(alpha = 0.16f))
-                    .border(1.dp, catColor.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
+                    .clip(RaylineRadius.card)
+                    .background(TriageSlotBg)
+                    .border(0.85.dp, TriageHairline, RaylineRadius.card)
                     .clickable { onClick(cat) }
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                    .padding(horizontal = RaylineSpace.s3, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(catColor)
+                )
                 Icon(
                     imageVector = CategoryIcons.resolve(cat.iconKey),
                     contentDescription = null,
                     tint = catColor,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = label,
-                    color = scheme.onSurface,
+                    color = TriageTextPrimary,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
                 if (cat.isPrivate) {
@@ -894,24 +949,24 @@ private fun QuickNavChip(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceVariant)
+            .clip(RaylineRadius.card)
+            .background(TriageSlotBg)
+            .border(0.85.dp, TriageHairline, RaylineRadius.card)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.4f),
-            modifier = Modifier.size(18.dp)
+            tint = if (enabled) TriageTextPrimary else TriageTextSecondary.copy(alpha = 0.35f),
+            modifier = Modifier.size(17.dp)
         )
         Text(
             text = label,
-            color = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.4f),
+            color = if (enabled) TriageTextPrimary else TriageTextSecondary.copy(alpha = 0.35f),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -926,12 +981,13 @@ private fun GestureEdgeHint(
 ) {
     Text(
         text = text,
-        color = color,
+        color = TriageTextPrimary,
         fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RaylineRadius.chip)
+            .background(Color(0xD9111318))
+            .border(0.85.dp, color.copy(alpha = 0.55f), RaylineRadius.chip)
+            .padding(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
     )
 }

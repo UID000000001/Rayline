@@ -3,11 +3,11 @@ package com.mediasieve.app.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,14 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
@@ -39,8 +37,6 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -65,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,7 +74,20 @@ import com.mediasieve.app.data.update.UpdateCheckResult
 import com.mediasieve.app.ui.components.LegalDocumentDialog
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.LocalAppVisualContext
+import com.mediasieve.app.ui.theme.RaylineGroupedSurface
+import com.mediasieve.app.ui.theme.RaylineListDivider
+import com.mediasieve.app.ui.theme.RaylineMonoChip
+import com.mediasieve.app.ui.theme.RaylineRadius
+import com.mediasieve.app.ui.theme.RaylineSectionHeader
+import com.mediasieve.app.ui.theme.RaylineSize
+import com.mediasieve.app.ui.theme.RaylineSpace
+import com.mediasieve.app.ui.theme.RaylineStatusTag
+import com.mediasieve.app.ui.theme.RaylineSurfaceCard
+import com.mediasieve.app.ui.theme.RaylineTonalIconBox
+import com.mediasieve.app.ui.theme.RaylineTopBarDivider
 import com.mediasieve.app.ui.theme.RoseDanger
+import com.mediasieve.app.ui.theme.VioletSecondary
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,6 +103,7 @@ fun AboutAndLegalScreen(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val visual = LocalAppVisualContext.current
+    val hairline = raylineHairlineColor()
 
     var viewingLegalDoc by remember { mutableStateOf<LegalDocType?>(null) }
 
@@ -108,16 +119,19 @@ fun AboutAndLegalScreen(
         val latest = updateResult.latest
         AlertDialog(
             onDismissRequest = onDismissUpdateResult,
+            shape = RaylineRadius.sheet,
             containerColor = colors.surface.copy(alpha = 0.98f),
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
+                ) {
                     Icon(
-                        Icons.Rounded.SystemUpdate,
+                        imageVector = Icons.Rounded.SystemUpdate,
                         contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text("发现新版本 ${latest.tagName}")
                 }
             },
@@ -127,11 +141,12 @@ fun AboutAndLegalScreen(
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                 ) {
                     Text(
-                        text = "当前版本：v${updateResult.currentVersion}  →  最新版本：${latest.tagName}",
+                        text = "v${updateResult.currentVersion}  →  ${latest.tagName}",
                         style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
                         color = colors.primary
                     )
                     if (latest.apkSizeBytes > 0L) {
@@ -139,10 +154,11 @@ fun AboutAndLegalScreen(
                             text = "安装包：${latest.apkFileName ?: "APK"} (${MediaItem.formatFileSize(latest.apkSizeBytes)})" +
                                 if (latest.publishedAt.isNotBlank()) " · ${latest.publishedAt}" else "",
                             style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
                             color = colors.onSurfaceVariant
                         )
                     }
-                    HorizontalDivider(color = colors.outlineVariant)
+                    HorizontalDivider(thickness = 0.75.dp, color = hairline)
                     Text(
                         text = latest.releaseNotes,
                         style = MaterialTheme.typography.bodySmall,
@@ -155,10 +171,11 @@ fun AboutAndLegalScreen(
                     onClick = {
                         onOpenUrl(latest.apkDownloadUrl ?: latest.releasePageUrl)
                         onDismissUpdateResult()
-                    }
+                    },
+                    shape = RaylineRadius.card
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
                     Text(if (latest.apkDownloadUrl != null) "下载新版本 APK" else "前往 Release 页面")
                 }
             },
@@ -191,63 +208,67 @@ fun AboutAndLegalScreen(
     Scaffold(
         containerColor = visual.scaffoldContainerColor(),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = visual.topBarContainerColor()),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        }
+                    },
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("关于折光归序与法律声明", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = "版本更新检测 · 开源项目地址 · 协议与免责声明",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
                     }
-                },
-                title = {
-                    Column {
-                        Text("关于折光归序与法律声明", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "版本更新检测 · 开源项目地址 · 协议与免责声明",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                }
-            )
+                )
+                RaylineTopBarDivider()
+            }
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s4)
         ) {
-            // App Hero Card
+            // Brand Identity Card
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
+                RaylineSurfaceCard {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_rayline_logo),
                             contentDescription = "折光归序 Rayline 图标",
                             modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(15.dp))
+                                .size(52.dp)
+                                .clip(RaylineRadius.sheet)
+                                .border(0.85.dp, hairline, RaylineRadius.sheet)
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("折光归序 · Rayline", style = MaterialTheme.typography.headlineSmall)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
+                            ) {
+                                Text("折光归序 · Rayline", style = MaterialTheme.typography.titleLarge)
+                                RaylineMonoChip(text = "v${BuildConfig.VERSION_NAME}")
+                            }
                             Text(
-                                text = "当前版本 v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.primary
-                            )
-                            Text(
-                                text = "离线智能预筛 · 跨目录整理 · 极速精分与隐私保护",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "Build ${BuildConfig.VERSION_CODE} · 100% 本地离线媒体归序引擎",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
                                 color = colors.onSurfaceVariant
                             )
                         }
@@ -257,46 +278,22 @@ fun AboutAndLegalScreen(
 
             // Section 1: Version & Update Check
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("应用版本更新检测", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-                        }
-
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "应用版本更新")
+                    RaylineSurfaceCard {
                         Text(
-                            text = "点击检测将向 GitHub Releases 查询最新版本（仅读取公开版本号，绝不上传任何本地文件或隐私信息）。",
+                            text = "向 GitHub Releases 查询最新版本（仅读取公开版本号，绝不上传任何本地文件或隐私数据）。",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
 
                         when (updateResult) {
                             is UpdateCheckResult.UpToDate -> {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.primaryContainer.copy(alpha = 0.5f))
-                                        .padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "当前已是最新版本（v${updateResult.currentVersion}，最新标签 ${updateResult.latestTag}）",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurface
-                                    )
-                                }
+                                RaylineStatusTag(
+                                    text = "已是最新 v${updateResult.currentVersion} (${updateResult.latestTag})",
+                                    tint = colors.primary,
+                                    showDot = true
+                                )
                             }
 
                             is UpdateCheckResult.Error -> {
@@ -312,11 +309,12 @@ fun AboutAndLegalScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s2)
                         ) {
                             Button(
                                 enabled = !isCheckingUpdate,
                                 onClick = onCheckForUpdate,
+                                shape = RaylineRadius.card,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 if (isCheckingUpdate) {
@@ -325,16 +323,18 @@ fun AboutAndLegalScreen(
                                         strokeWidth = 2.dp,
                                         color = colors.onPrimary
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(RaylineSpace.s2))
                                     Text("正在检测更新…")
                                 } else {
                                     Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(RaylineSpace.s1_5))
                                     Text("立即检查更新", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             OutlinedButton(
-                                onClick = { onOpenUrl(LegalDocuments.RELEASES_URL) }
+                                onClick = { onOpenUrl(LegalDocuments.RELEASES_URL) },
+                                shape = RaylineRadius.card,
+                                border = BorderStroke(0.85.dp, hairline)
                             ) {
                                 Text("发布历史")
                             }
@@ -345,38 +345,32 @@ fun AboutAndLegalScreen(
 
             // Section 2: Project Repository & Author Homepage
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("开源项目与作者信息", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "开源项目与作者信息")
+                    RaylineGroupedSurface {
                         ExternalLinkRow(
                             title = "项目开源地址 (GitHub)",
                             subtitle = LegalDocuments.REPO_URL,
                             icon = Icons.Rounded.Code,
+                            tint = colors.primary,
                             onOpen = { onOpenUrl(LegalDocuments.REPO_URL) },
                             onCopy = { copyUrl("项目地址", LegalDocuments.REPO_URL) }
                         )
-
+                        RaylineListDivider(startIndent = 64.dp)
                         ExternalLinkRow(
                             title = "作者首页 (${LegalDocuments.AUTHOR_NAME})",
                             subtitle = LegalDocuments.AUTHOR_URL,
                             icon = Icons.Rounded.Person,
+                            tint = VioletSecondary,
                             onOpen = { onOpenUrl(LegalDocuments.AUTHOR_URL) },
                             onCopy = { copyUrl("作者首页", LegalDocuments.AUTHOR_URL) }
                         )
-
+                        RaylineListDivider(startIndent = 64.dp)
                         ExternalLinkRow(
                             title = "问题反馈与功能建议 (Issues)",
                             subtitle = LegalDocuments.ISSUES_URL,
                             icon = Icons.Rounded.BugReport,
+                            tint = AmberAccent,
                             onOpen = { onOpenUrl(LegalDocuments.ISSUES_URL) },
                             onCopy = { copyUrl("反馈地址", LegalDocuments.ISSUES_URL) }
                         )
@@ -384,37 +378,25 @@ fun AboutAndLegalScreen(
                 }
             }
 
-            // Section 3: Legal Documents (User Agreement, Privacy Policy, Disclaimer)
+            // Section 3: Legal Documents
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("用户协议、隐私政策与免责声明", style = MaterialTheme.typography.titleMedium, color = colors.primary)
-                        Text(
-                            text = "本应用为纯本地离线工具，点击以下条目可随时查阅完整条款：",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant
-                        )
-
+                Column(verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)) {
+                    RaylineSectionHeader(title = "用户协议、隐私政策与免责声明")
+                    RaylineGroupedSurface {
                         LegalRow(
                             docType = LegalDocType.USER_AGREEMENT,
                             icon = Icons.Rounded.Description,
                             tint = colors.primary,
                             onClick = { viewingLegalDoc = LegalDocType.USER_AGREEMENT }
                         )
+                        RaylineListDivider(startIndent = 64.dp)
                         LegalRow(
                             docType = LegalDocType.PRIVACY_POLICY,
                             icon = Icons.Rounded.PrivacyTip,
                             tint = colors.primary,
                             onClick = { viewingLegalDoc = LegalDocType.PRIVACY_POLICY }
                         )
+                        RaylineListDivider(startIndent = 64.dp)
                         LegalRow(
                             docType = LegalDocType.DISCLAIMER,
                             icon = Icons.Rounded.WarningAmber,
@@ -425,7 +407,7 @@ fun AboutAndLegalScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item { Spacer(modifier = Modifier.height(RaylineSpace.s6)) }
         }
     }
 }
@@ -435,6 +417,7 @@ private fun ExternalLinkRow(
     title: String,
     subtitle: String,
     icon: ImageVector,
+    tint: Color,
     onOpen: () -> Unit,
     onCopy: () -> Unit
 ) {
@@ -442,19 +425,21 @@ private fun ExternalLinkRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceVariant)
             .clickable(onClick = onOpen)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
     ) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        RaylineTonalIconBox(icon = icon, tint = tint, size = 36.dp, iconSize = 18.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -462,14 +447,14 @@ private fun ExternalLinkRow(
         }
         IconButton(onClick = onCopy, modifier = Modifier.size(34.dp)) {
             Icon(
-                Icons.Rounded.ContentCopy,
+                imageVector = Icons.Rounded.ContentCopy,
                 contentDescription = "复制链接",
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(17.dp)
             )
         }
         Icon(
-            Icons.AutoMirrored.Rounded.OpenInNew,
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
             contentDescription = "打开网页",
             tint = colors.primary,
             modifier = Modifier.size(18.dp)
@@ -488,22 +473,24 @@ private fun LegalRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceVariant)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = RaylineSpace.s4, vertical = RaylineSpace.s3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s3)
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        RaylineTonalIconBox(icon = icon, tint = tint, size = 36.dp, iconSize = 18.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text("《${docType.title}》", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(docType.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = colors.onSurfaceVariant
+            tint = colors.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.size(RaylineSize.iconMd)
         )
     }
 }

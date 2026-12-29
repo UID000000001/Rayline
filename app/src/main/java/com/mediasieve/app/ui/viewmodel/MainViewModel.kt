@@ -1498,11 +1498,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setFlagSecureEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsStore.setFlagSecureEnabled(enabled) }
+        viewModelScope.launch {
+            settingsStore.setFlagSecureEnabled(enabled)
+            showMessage(
+                if (enabled) "已开启防截屏与多任务后台隐私护盾（立即生效）"
+                else "已关闭防截屏保护"
+            )
+        }
     }
 
     fun setDefaultDiscreetBlur(enabled: Boolean) {
-        viewModelScope.launch { settingsStore.setDefaultDiscreetBlur(enabled) }
+        viewModelScope.launch {
+            settingsStore.setDefaultDiscreetBlur(enabled)
+            val prefs = settings.value
+            if (enabled) {
+                _uiState.update { it.copy(discreetMode = true) }
+                showMessage("已开启防社死模糊（立即生效，此后每次打开均默认启用）")
+            } else {
+                if (prefs.hasPin && prefs.protectPrivateCategories && _uiState.value.discreetMode) {
+                    requestPinUnlock(title = "验证密码以关闭当前防社死模糊") {
+                        _uiState.update { it.copy(discreetMode = false) }
+                    }
+                    showMessage("已关闭启动默认模糊，验证密码后将解除当前模糊")
+                } else {
+                    _uiState.update { it.copy(discreetMode = false) }
+                    showMessage("已关闭防社死模糊")
+                }
+            }
+        }
+    }
+
+    /**
+     * Re-applies launch privacy defaults when MainActivity is freshly created
+     * (e.g. reopened from launcher after pressing Back without force-killing process).
+     */
+    fun onActivityFreshCreate() {
+        viewModelScope.launch {
+            val latest = settingsStore.settingsFlow.first()
+            _uiState.update { state ->
+                state.copy(
+                    discreetMode = if (latest.defaultDiscreetBlur) true else state.discreetMode,
+                    isAppLocked = if (latest.hasPin && latest.appLockOnLaunch) true else state.isAppLocked
+                )
+            }
+        }
     }
 
     fun setDisguisePrivateNames(enabled: Boolean) {
