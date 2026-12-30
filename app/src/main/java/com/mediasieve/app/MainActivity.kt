@@ -73,7 +73,11 @@ class MainActivity : FragmentActivity() {
 
     private var appliedFlagSecure: Boolean = false
     private var activeFlagSecure: Boolean = false
+    private var windowFlagSecureActive by mutableStateOf(false)
     private var showRecentsPrivacyCurtain by mutableStateOf(false)
+    private var isScreenRecordingActive by mutableStateOf(false)
+    private var screenCaptureCallback: Any? = null
+    private var screenRecordingCallback: Any? = null
 
     private val legacyStorageLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -89,23 +93,25 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun refreshWindowFlagSecureState() {
+        windowFlagSecureActive =
+            (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+    }
+
     private fun applyScreenSecurity(enabled: Boolean) {
         if (enabled) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE
             )
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(!enabled)
         }
-        runCatching {
-            if (window.decorView.isAttachedToWindow) {
-                windowManager.updateViewLayout(window.decorView, window.attributes)
-            }
-        }
+        refreshWindowFlagSecureState()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,6 +128,7 @@ class MainActivity : FragmentActivity() {
         }
 
         enableEdgeToEdge()
+        applyScreenSecurity(initialSecure)
 
         setContent {
             val settings by viewModel.settings.collectAsState()
@@ -147,7 +154,7 @@ class MainActivity : FragmentActivity() {
                 if (targetSecure != appliedFlagSecure) {
                     appliedFlagSecure = targetSecure
                     applyScreenSecurity(targetSecure)
-                    // Rebuild window SurfaceControl so OEM ROMs (MIUI/HyperOS/ColorOS) enforce FLAG_SECURE immediately
+                    // Rebuild window so OEM ROMs & child surfaces pick up FLAG_SECURE immediately
                     window.decorView.post {
                         if (!isFinishing && !isDestroyed) {
                             recreate()
@@ -168,6 +175,7 @@ class MainActivity : FragmentActivity() {
                             viewModel = viewModel,
                             canUseBiometrics = canAuthenticateBiometrically(),
                             deviceHasLockScreen = isDeviceSecure(),
+                            isWindowFlagSecureActive = windowFlagSecureActive,
                             onRequestStoragePermission = { requestStorageAccess() },
                             onPickBackgroundImage = {
                                 backgroundImagePicker.launch(arrayOf("image/*"))
@@ -179,12 +187,61 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    if (showRecentsPrivacyCurtain && settings.flagSecureEnabled) {
+                    if ((showRecentsPrivacyCurtain || isScreenRecordingActive) && settings.flagSecureEnabled) {
                         RaylinePrivacyCurtain()
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                val cb = android.app.Activity.ScreenCaptureCallback {
+                    if (activeFlagSecure) {
+                        viewModel.onSystemScreenshotDetectedWhileProtected()
+                    }
+                }
+                screenCaptureCallback = cb
+                registerScreenCaptureCallback(mainExecutor, cb)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            runCatching {
+                val consumer = java.util.function.Consumer<Int> { state ->
+                    isScreenRecordingActive = (state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE)
+                }
+                screenRecordingCallback = consumer
+                val initialState = windowManager.addScreenRecordingCallback(mainExecutor, consumer)
+                isScreenRecordingActive = (initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE)
+            }
+        }
+    }
+
+    override fun onStop() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                val cb = screenCaptureCallback as? android.app.Activity.ScreenCaptureCallback
+                if (cb != null) {
+                    unregisterScreenCaptureCallback(cb)
+                }
+            }
+            screenCaptureCallback = null
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            runCatching {
+                @Suppress("UNCHECKED_CAST")
+                val consumer = screenRecordingCallback as? java.util.function.Consumer<Int>
+                if (consumer != null) {
+                    windowManager.removeScreenRecordingCallback(consumer)
+                }
+            }
+            screenRecordingCallback = null
+            isScreenRecordingActive = false
+        }
+        super.onStop()
     }
 
     override fun onUserLeaveHint() {
@@ -323,6 +380,7 @@ private fun MediaSieveRoot(
     viewModel: MainViewModel,
     canUseBiometrics: Boolean,
     deviceHasLockScreen: Boolean,
+    isWindowFlagSecureActive: Boolean,
     onRequestStoragePermission: () -> Unit,
     onPickBackgroundImage: () -> Unit,
     onOpenExternalUrl: (String) -> Unit,
@@ -488,6 +546,7 @@ private fun MediaSieveRoot(
                         disguisePrivateNames = settings.disguisePrivateNames,
                         isCopyMode = settings.copyInsteadOfMove,
                         fourWayGestureMode = settings.fourWayGestureMode,
+                        flagSecureEnabled = settings.flagSecureEnabled,
                         onBack = { navController.popBackStack() },
                         onIndexChange = viewModel::setTriageIndex,
                         onClassifyItem = viewModel::classifySingleItem,
@@ -559,6 +618,7 @@ private fun MediaSieveRoot(
                         settings = settings,
                         canUseBiometrics = canUseBiometrics,
                         deviceHasLockScreen = deviceHasLockScreen,
+                        isWindowFlagSecureActive = isWindowFlagSecureActive,
                         latestGeneratedRecoveryCode = uiState.latestGeneratedRecoveryCode,
                         onBack = { navController.popBackStack() },
                         onNavigateAppearance = { navController.navigate(Routes.APPEARANCE) },

@@ -94,23 +94,61 @@ import com.mediasieve.app.ui.components.CrossFolderTransferSheet
 import com.mediasieve.app.ui.components.VideoTriagePlayer
 import com.mediasieve.app.ui.theme.AmberAccent
 import com.mediasieve.app.ui.theme.CategoryIcons
+import com.mediasieve.app.ui.theme.LocalAppVisualContext
 import com.mediasieve.app.ui.theme.RaylineRadius
 import com.mediasieve.app.ui.theme.RaylineSize
 import com.mediasieve.app.ui.theme.RaylineSpace
 import com.mediasieve.app.ui.theme.RaylineTonalIconBox
 import com.mediasieve.app.ui.theme.RoseDanger
 import com.mediasieve.app.ui.theme.VioletSecondary
+import com.mediasieve.app.ui.theme.raylineHairlineColor
 import java.io.File
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-// Cinema Darkroom Palette (neutral, zero glare, color-accurate regardless of app light/dark theme)
-private val TriageCanvasBg = Color(0xFF090A0D)
-private val TriageChromeBg = Color(0xFF111318)
-private val TriageSlotBg = Color(0xFF1B1E26)
-private val TriageTextPrimary = Color(0xFFF3F4F6)
-private val TriageTextSecondary = Color(0xFF9CA3AF)
-private val TriageHairline = Color(0x1AFFFFFF)
+private data class TriagePalette(
+    val canvasBg: Color,
+    val chromeBg: Color,
+    val stageBg: Color,
+    val slotBg: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val hairline: Color,
+    val veilBg: Color,
+    val edgeHintBg: Color
+)
+
+@Composable
+private fun rememberTriagePalette(): TriagePalette {
+    val colors = MaterialTheme.colorScheme
+    val visual = LocalAppVisualContext.current
+    val sharedHairline = raylineHairlineColor()
+    return if (visual.isDark) {
+        TriagePalette(
+            canvasBg = if (visual.hasCustomBackground) Color.Transparent else Color(0xFF090A0D),
+            chromeBg = if (visual.hasCustomBackground) visual.topBarContainerColor() else Color(0xFF111318),
+            stageBg = if (visual.hasCustomBackground) Color(0xD6090A0D) else Color.Black,
+            slotBg = Color(0xFF1B1E26),
+            textPrimary = Color(0xFFF3F4F6),
+            textSecondary = Color(0xFF9CA3AF),
+            hairline = Color(0x1AFFFFFF),
+            veilBg = Color(0xF20B0D12),
+            edgeHintBg = Color(0xD9111318)
+        )
+    } else {
+        TriagePalette(
+            canvasBg = if (visual.hasCustomBackground) Color.Transparent else colors.background,
+            chromeBg = if (visual.hasCustomBackground) visual.topBarContainerColor() else colors.surface,
+            stageBg = if (visual.hasCustomBackground) Color(0xCCF0F2F6) else Color(0xFFECEFF4),
+            slotBg = colors.surfaceVariant.copy(alpha = 0.72f),
+            textPrimary = colors.onSurface,
+            textSecondary = colors.onSurfaceVariant,
+            hairline = sharedHairline,
+            veilBg = colors.surface.copy(alpha = 0.96f),
+            edgeHintBg = colors.surface.copy(alpha = 0.92f)
+        )
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -128,6 +166,7 @@ fun TriageScreen(
     disguisePrivateNames: Boolean,
     isCopyMode: Boolean,
     fourWayGestureMode: Boolean,
+    flagSecureEnabled: Boolean = false,
     onBack: () -> Unit,
     onIndexChange: (Int) -> Unit,
     onClassifyItem: (MediaItem, CategoryTarget) -> Unit,
@@ -142,6 +181,7 @@ fun TriageScreen(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val palette = rememberTriagePalette()
 
     val safeIndex = if (items.isEmpty()) 0 else currentIndex.coerceIn(0, items.lastIndex)
     val currentItem = items.getOrNull(safeIndex)
@@ -197,11 +237,11 @@ fun TriageScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(TriageCanvasBg)
+            .background(palette.canvasBg)
             .statusBarsPadding()
     ) {
-        // Cinema Darkroom Top HUD Bar
-        Column(modifier = Modifier.background(TriageChromeBg)) {
+        // Adaptive Top HUD Bar (Light Studio in light mode / Cinema Darkroom in dark mode)
+        Column(modifier = Modifier.background(palette.chromeBg)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -212,7 +252,7 @@ fun TriageScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "返回网格",
-                        tint = TriageTextPrimary
+                        tint = palette.textPrimary
                     )
                 }
 
@@ -225,7 +265,7 @@ fun TriageScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        color = TriageTextPrimary
+                        color = palette.textPrimary
                     )
                     Text(
                         text = buildString {
@@ -235,7 +275,7 @@ fun TriageScreen(
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace,
-                        color = if (fourWayGestureMode) colors.primary else TriageTextSecondary,
+                        color = if (fourWayGestureMode) colors.primary else palette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -245,7 +285,7 @@ fun TriageScreen(
                     Icon(
                         imageVector = Icons.Rounded.Swipe,
                         contentDescription = "四向手势分类模式",
-                        tint = if (fourWayGestureMode) colors.primary else TriageTextSecondary,
+                        tint = if (fourWayGestureMode) colors.primary else palette.textSecondary,
                         modifier = Modifier.size(RaylineSize.iconMd)
                     )
                 }
@@ -253,7 +293,7 @@ fun TriageScreen(
                     Icon(
                         imageVector = Icons.Rounded.Info,
                         contentDescription = "文件与AI详情",
-                        tint = if (showMetadataPanel) colors.primary else TriageTextSecondary,
+                        tint = if (showMetadataPanel) colors.primary else palette.textSecondary,
                         modifier = Modifier.size(RaylineSize.iconMd)
                     )
                 }
@@ -261,7 +301,7 @@ fun TriageScreen(
                     Icon(
                         imageVector = if (discreetMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                         contentDescription = "防社死模糊",
-                        tint = if (discreetMode) RoseDanger else TriageTextSecondary,
+                        tint = if (discreetMode) RoseDanger else palette.textSecondary,
                         modifier = Modifier.size(RaylineSize.iconMd)
                     )
                 }
@@ -269,12 +309,12 @@ fun TriageScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Undo,
                         contentDescription = "撤销上一步",
-                        tint = TriageTextPrimary,
+                        tint = palette.textPrimary,
                         modifier = Modifier.size(RaylineSize.iconMd)
                     )
                 }
             }
-            HorizontalDivider(thickness = 0.75.dp, color = TriageHairline)
+            HorizontalDivider(thickness = 0.75.dp, color = palette.hairline)
         }
 
         if (currentItem == null) {
@@ -299,12 +339,12 @@ fun TriageScreen(
                     Text(
                         text = "当前列表已全部精分完成",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = TriageTextPrimary
+                        color = palette.textPrimary
                     )
                     Text(
                         text = "本次共整理 $sessionOrganizedCount 个媒体文件",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TriageTextSecondary
+                        color = palette.textSecondary
                     )
                     Button(
                         onClick = onBack,
@@ -329,8 +369,8 @@ fun TriageScreen(
             Row(
                 modifier = Modifier
                     .clip(RaylineRadius.chip)
-                    .background(TriageSlotBg)
-                    .border(0.75.dp, TriageHairline, RaylineRadius.chip)
+                    .background(palette.slotBg)
+                    .border(0.75.dp, palette.hairline, RaylineRadius.chip)
                     .padding(horizontal = RaylineSpace.s2, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
@@ -343,7 +383,7 @@ fun TriageScreen(
                 )
                 Text(
                     text = currentItem.smartBucket.displayName,
-                    color = TriageTextPrimary,
+                    color = palette.textPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -356,7 +396,7 @@ fun TriageScreen(
                     } else "",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
-                color = TriageTextSecondary,
+                color = palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -370,15 +410,15 @@ fun TriageScreen(
                     .fillMaxWidth()
                     .padding(horizontal = RaylineSpace.s3, vertical = RaylineSpace.s1)
                     .clip(RaylineRadius.sheet)
-                    .background(TriageChromeBg)
-                    .border(0.85.dp, TriageHairline, RaylineRadius.sheet)
+                    .background(palette.chromeBg)
+                    .border(0.85.dp, palette.hairline, RaylineRadius.sheet)
                     .padding(RaylineSpace.s3),
                 verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1_5)
             ) {
                 Text(
                     text = currentItem.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = TriageTextPrimary,
+                    color = palette.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -392,7 +432,7 @@ fun TriageScreen(
                         text = "EXIF：${currentItem.cameraModel ?: "未知"}  ${currentItem.exifDate ?: ""}",
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
-                        color = TriageTextSecondary
+                        color = palette.textSecondary
                     )
                 }
                 val ai = currentItem.aiSignals
@@ -405,7 +445,7 @@ fun TriageScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(RaylineRadius.chip)
-                                    .background(VioletSecondary.copy(alpha = 0.18f))
+                                    .background(VioletSecondary.copy(alpha = 0.14f))
                                     .border(0.75.dp, VioletSecondary.copy(alpha = 0.35f), RaylineRadius.chip)
                                     .padding(horizontal = RaylineSpace.s1_5, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -417,7 +457,7 @@ fun TriageScreen(
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text(chip, fontSize = 11.sp, color = TriageTextPrimary)
+                                Text(chip, fontSize = 11.sp, color = palette.textPrimary)
                             }
                         }
                     }
@@ -450,8 +490,8 @@ fun TriageScreen(
                 .fillMaxWidth()
                 .padding(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
                 .clip(RaylineRadius.card)
-                .background(Color.Black)
-                .border(0.75.dp, TriageHairline, RaylineRadius.card)
+                .background(palette.stageBg)
+                .border(0.75.dp, palette.hairline, RaylineRadius.card)
                 .onSizeChanged { stageSize = it }
                 // Double-tap to zoom in (centered around tap point) or reset to 1x
                 .pointerInput(currentItem.path) {
@@ -629,6 +669,7 @@ fun TriageScreen(
                     VideoTriagePlayer(
                         videoPath = currentItem.path,
                         isMuted = videoMuted,
+                        isSecure = flagSecureEnabled,
                         onToggleMute = { videoMuted = !videoMuted },
                         modifier = Modifier
                             .fillMaxSize()
@@ -659,7 +700,7 @@ fun TriageScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(if (isPeeking) Color.Transparent else Color(0xF20B0D12))
+                        .background(if (isPeeking) Color.Transparent else palette.veilBg)
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
@@ -685,12 +726,12 @@ fun TriageScreen(
                             Text(
                                 text = "防社死模糊已开启",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = TriageTextPrimary
+                                color = palette.textPrimary
                             )
                             Text(
                                 text = "按住画面即可临时预览 · 松手立即隐藏",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TriageTextSecondary
+                                color = palette.textSecondary
                             )
                         }
                     }
@@ -702,6 +743,7 @@ fun TriageScreen(
                     GestureEdgeHint(
                         text = "↑ ${cat.effectiveName(discreetMode, disguisePrivateNames)}",
                         color = Color(cat.colorHex),
+                        palette = palette,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = RaylineSpace.s2)
@@ -711,6 +753,7 @@ fun TriageScreen(
                     GestureEdgeHint(
                         text = "← ${cat.effectiveName(discreetMode, disguisePrivateNames)}",
                         color = Color(cat.colorHex),
+                        palette = palette,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = RaylineSpace.s2)
@@ -720,6 +763,7 @@ fun TriageScreen(
                     GestureEdgeHint(
                         text = "${cat.effectiveName(discreetMode, disguisePrivateNames)} →",
                         color = Color(cat.colorHex),
+                        palette = palette,
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .padding(end = RaylineSpace.s2)
@@ -731,6 +775,7 @@ fun TriageScreen(
                 GestureEdgeHint(
                     text = "↓ $downLabel",
                     color = downColor,
+                    palette = palette,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = RaylineSpace.s2)
@@ -743,7 +788,7 @@ fun TriageScreen(
                     when {
                         bound != null -> "${activeSwipeDirection.arrow} 松手归类到「${bound.effectiveName(discreetMode, disguisePrivateNames)}」" to Color(bound.colorHex)
                         activeSwipeDirection == SwipeDirection.DOWN -> "↓ 松手移入回收站" to RoseDanger
-                        else -> "${activeSwipeDirection.label}未绑定分类" to TriageTextSecondary
+                        else -> "${activeSwipeDirection.label}未绑定分类" to palette.textSecondary
                     }
                 } else {
                     when (activeSwipeDirection) {
@@ -771,9 +816,9 @@ fun TriageScreen(
             }
         }
 
-        // Bottom Darkroom Quick-Classify Dock
+        // Bottom Adaptive Quick-Classify Dock
         Surface(
-            color = TriageChromeBg,
+            color = palette.chromeBg,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp
         ) {
@@ -782,7 +827,7 @@ fun TriageScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
             ) {
-                HorizontalDivider(thickness = 0.75.dp, color = TriageHairline)
+                HorizontalDivider(thickness = 0.75.dp, color = palette.hairline)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -798,6 +843,7 @@ fun TriageScreen(
                             label = "上一项",
                             icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                             enabled = safeIndex > 0,
+                            palette = palette,
                             onClick = { onIndexChange(safeIndex - 1) }
                         )
 
@@ -805,8 +851,8 @@ fun TriageScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RaylineRadius.card)
-                                .background(colors.primary.copy(alpha = 0.16f))
-                                .border(0.85.dp, colors.primary.copy(alpha = 0.42f), RaylineRadius.card)
+                                .background(colors.primary.copy(alpha = 0.14f))
+                                .border(0.85.dp, colors.primary.copy(alpha = 0.38f), RaylineRadius.card)
                                 .clickable { showCrossFolderSheet = true }
                                 .padding(vertical = 9.dp, horizontal = RaylineSpace.s2),
                             horizontalArrangement = Arrangement.Center,
@@ -821,7 +867,7 @@ fun TriageScreen(
                             Spacer(modifier = Modifier.width(RaylineSpace.s1))
                             Text(
                                 text = "跨目录",
-                                color = TriageTextPrimary,
+                                color = colors.primary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 maxLines = 1
@@ -832,8 +878,8 @@ fun TriageScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RaylineRadius.card)
-                                .background(RoseDanger.copy(alpha = 0.14f))
-                                .border(0.85.dp, RoseDanger.copy(alpha = 0.40f), RaylineRadius.card)
+                                .background(RoseDanger.copy(alpha = 0.12f))
+                                .border(0.85.dp, RoseDanger.copy(alpha = 0.36f), RaylineRadius.card)
                                 .clickable { onTrashItem(currentItem) }
                                 .padding(vertical = 9.dp, horizontal = RaylineSpace.s2),
                             horizontalArrangement = Arrangement.Center,
@@ -859,6 +905,7 @@ fun TriageScreen(
                             label = "跳过",
                             icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             enabled = safeIndex < items.lastIndex,
+                            palette = palette,
                             onClick = { onIndexChange(safeIndex + 1) }
                         )
                     }
@@ -870,6 +917,7 @@ fun TriageScreen(
                         categories = firstRow,
                         discreetMode = discreetMode,
                         disguisePrivateNames = disguisePrivateNames,
+                        palette = palette,
                         onClick = { cat -> onClassifyItem(currentItem, cat) }
                     )
                     if (secondRow.isNotEmpty()) {
@@ -877,6 +925,7 @@ fun TriageScreen(
                             categories = secondRow,
                             discreetMode = discreetMode,
                             disguisePrivateNames = disguisePrivateNames,
+                            palette = palette,
                             onClick = { cat -> onClassifyItem(currentItem, cat) }
                         )
                     }
@@ -891,6 +940,7 @@ private fun CategoryDockRow(
     categories: List<CategoryTarget>,
     discreetMode: Boolean,
     disguisePrivateNames: Boolean,
+    palette: TriagePalette,
     onClick: (CategoryTarget) -> Unit
 ) {
     LazyRow(
@@ -903,8 +953,8 @@ private fun CategoryDockRow(
             Row(
                 modifier = Modifier
                     .clip(RaylineRadius.card)
-                    .background(TriageSlotBg)
-                    .border(0.85.dp, TriageHairline, RaylineRadius.card)
+                    .background(palette.slotBg)
+                    .border(0.85.dp, palette.hairline, RaylineRadius.card)
                     .clickable { onClick(cat) }
                     .padding(horizontal = RaylineSpace.s3, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -924,7 +974,7 @@ private fun CategoryDockRow(
                 )
                 Text(
                     text = label,
-                    color = TriageTextPrimary,
+                    color = palette.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
@@ -947,13 +997,14 @@ private fun QuickNavChip(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
+    palette: TriagePalette,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .clip(RaylineRadius.card)
-            .background(TriageSlotBg)
-            .border(0.85.dp, TriageHairline, RaylineRadius.card)
+            .background(palette.slotBg)
+            .border(0.85.dp, palette.hairline, RaylineRadius.card)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -961,12 +1012,12 @@ private fun QuickNavChip(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (enabled) TriageTextPrimary else TriageTextSecondary.copy(alpha = 0.35f),
+            tint = if (enabled) palette.textPrimary else palette.textSecondary.copy(alpha = 0.35f),
             modifier = Modifier.size(17.dp)
         )
         Text(
             text = label,
-            color = if (enabled) TriageTextPrimary else TriageTextSecondary.copy(alpha = 0.35f),
+            color = if (enabled) palette.textPrimary else palette.textSecondary.copy(alpha = 0.35f),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -977,16 +1028,17 @@ private fun QuickNavChip(
 private fun GestureEdgeHint(
     text: String,
     color: Color,
+    palette: TriagePalette,
     modifier: Modifier = Modifier
 ) {
     Text(
         text = text,
-        color = TriageTextPrimary,
+        color = palette.textPrimary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
         modifier = modifier
             .clip(RaylineRadius.chip)
-            .background(Color(0xD9111318))
+            .background(palette.edgeHintBg)
             .border(0.85.dp, color.copy(alpha = 0.55f), RaylineRadius.chip)
             .padding(horizontal = RaylineSpace.s2, vertical = RaylineSpace.s1)
     )

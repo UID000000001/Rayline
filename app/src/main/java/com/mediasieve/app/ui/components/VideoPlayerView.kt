@@ -70,6 +70,7 @@ import java.io.File
 fun VideoTriagePlayer(
     videoPath: String,
     isMuted: Boolean,
+    isSecure: Boolean = false,
     onToggleMute: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -131,13 +132,17 @@ fun VideoTriagePlayer(
                     player = exoPlayer
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    (videoSurfaceView as? android.view.SurfaceView)?.setSecure(isSecure)
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                 }
             },
-            update = { it.player = exoPlayer },
+            update = { view ->
+                view.player = exoPlayer
+                (view.videoSurfaceView as? android.view.SurfaceView)?.setSecure(isSecure)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .clickable {

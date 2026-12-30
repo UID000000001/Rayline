@@ -1507,6 +1507,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Triggered on Android 14+ when a screenshot still succeeds despite FLAG_SECURE being active
+     * (e.g., OEM ROM or HyperCeiler / LSPosed DisableFlagSecure module overriding system_server).
+     */
+    fun onSystemScreenshotDetectedWhileProtected() {
+        _uiState.update { it.copy(discreetMode = true) }
+        showMessage("检测到系统截屏绕过了 FLAG_SECURE（如 HyperCeiler / LSPosed 解除截屏模块），已自动开启防社死模糊遮罩")
+    }
+
     fun setDefaultDiscreetBlur(enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.setDefaultDiscreetBlur(enabled)

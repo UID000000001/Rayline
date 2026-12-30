@@ -1,6 +1,6 @@
 [package]
 name = "rayline-desktop"
-version = "1.5.2"
+version = "1.5.3"
 description = "折光归序 · Rayline — 本地离线图片与视频智能分类整理桌面工具"
 authors = ["UID000000001"]
 edition = "2021"

@@ -88,6 +88,7 @@ fun PrivacySettingsScreen(
     settings: AppSettings,
     canUseBiometrics: Boolean,
     deviceHasLockScreen: Boolean,
+    isWindowFlagSecureActive: Boolean = false,
     latestGeneratedRecoveryCode: String?,
     onBack: () -> Unit,
     onNavigateAppearance: () -> Unit,
@@ -517,10 +518,39 @@ fun PrivacySettingsScreen(
                     RaylineGroupedSurface {
                         SettingsSwitchRow(
                             title = "防截屏与多任务后台防偷窥 (FLAG_SECURE)",
-                            subtitle = "开启后立即生效：禁止系统截屏/录屏，切至多任务后台时自动启用隐私护盾遮盖画面；若系统开启跳过防截屏模块则可能不受限制",
+                            subtitle = "开启后立即生效：写入系统安全窗口标志并禁止后台缩略图；视频播放页同步启用安全图层",
                             checked = settings.flagSecureEnabled,
                             onCheckedChange = onSetFlagSecure
                         )
+
+                        if (settings.flagSecureEnabled) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = RaylineSpace.s4)
+                                    .padding(bottom = RaylineSpace.s3),
+                                verticalArrangement = Arrangement.spacedBy(RaylineSpace.s1)
+                            ) {
+                                RaylineStatusTag(
+                                    text = if (isWindowFlagSecureActive) {
+                                        "窗口安全位已生效 · FLAG_SECURE=1"
+                                    } else {
+                                        "警告：窗口 FLAG_SECURE 被系统或模块清除"
+                                    },
+                                    tint = if (isWindowFlagSecureActive) Color(0xFF10B981) else RoseDanger,
+                                    showDot = true
+                                )
+                                Text(
+                                    text = if (isWindowFlagSecureActive) {
+                                        "若此处显示已生效但手机仍能截屏（且银行 App / 浏览器无痕页也能截屏），则是手机系统或模块（如 HyperCeiler、LSPosed 解除截屏限制 / 官改 ROM）在系统层全局放行了截屏，请在对应模块中排除折光归序。"
+                                    } else {
+                                        "检测到当前窗口的 FLAG_SECURE 标志被外部插件移除，建议检查 Xposed/LSPosed 相关模块配置。"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                        }
 
                         RaylineListDivider()
 
